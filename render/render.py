@@ -1,7 +1,13 @@
-```python
+# run 2026-12-25T09:56:27.641Z
+import base64
+import functools
+import http.server
+import io
 import os
+import socketserver
 import subprocess
 import sys
+import threading
 import time
 import wave
 from pathlib import Path
@@ -9,22 +15,25 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-# Ensure Playwright + Chromium are available on GitHub Actions Ubuntu runner
+
 def ensure_playwright():
     try:
         from playwright.sync_api import sync_playwright  # noqa: F401
     except ImportError:
         subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "playwright"], check=True)
     subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], check=True)
+    subprocess.run([sys.executable, "-m", "playwright", "install-deps", "chromium"], check=False)
 
 
 W, H = 1080, 1920
-FPS = 60
+SRC_FPS = 30
+OUT_FPS = 60
 DUR = 34.4
-NUM_FRAMES = int(FPS * DUR)
+NUM_FRAMES = int(SRC_FPS * DUR)
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-HTML_PATH = SCRIPT_DIR / "blue_led.html"
+HTML_NAME = "blue_led.html"
+HTML_PATH = SCRIPT_DIR / HTML_NAME
 AUDIO_OVERRIDE = SCRIPT_DIR / "blue_led_peaceful.m4a"
 OUT_MP4 = Path(os.environ.get("OUTPUT_VIDEO", "video.mp4")).resolve()
 
@@ -41,7 +50,7 @@ CAPTIONS = [
 ]
 
 
-def find_font(size, bold=True):
+def find_font(size):
     candidates = [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
         "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
@@ -53,13 +62,25 @@ def find_font(size, bold=True):
     return ImageFont.load_default()
 
 
+def start_local_server(directory):
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(directory))
+
+    class QuietServer(socketserver.TCPServer):
+        allow_reuse_address = True
+
+    httpd = QuietServer(("127.0.0.1", 0), handler)
+    port = httpd.server_address[1]
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    return httpd, port
+
+
 def synth_peaceful_ambient(wav_path):
-    """Generate a slow, warm, peaceful ambient pad (no harsh SFX, no external downloads)."""
+    """Generate a slow, warm, peaceful ambient pad (low volume, no harsh SFX)."""
     sr = 48000
     n = int(sr * DUR)
     t = np.linspace(0.0, DUR, n, endpoint=False, dtype=np.float64)
 
-    # Slow 8.6-second chord progression: Cmaj9 -> Am9 -> Fmaj7 -> G6
     chords = [
         (0.0, 8.6, [130.81, 196.00, 246.94, 293.66]),
         (8.6, 17.2, [110.00, 164.81, 196.00, 246.94]),
@@ -71,25 +92,24 @@ def synth_peaceful_ambient(wav_path):
     right = np.zeros(n, dtype=np.float64)
 
     for start, end, freqs in chords:
-        fade = 2.0
-        env = np.clip((t - (start - 0.8)) / fade, 0.0, 1.0) * np.clip(((end + 0.8) - t) / fade, 0.0, 1.0)
-        env = env * env * (3.0 - 2.0 * env)  # smoothstep
+        fade = 2.2
+        env = np.clip((t - (start - 0.9)) / fade, 0.0, 1.0) * np.clip(((end + 0.9) - t) / fade, 0.0, 1.0)
+        env = env * env * (3.0 - 2.0 * env)
         for idx, f in enumerate(freqs):
-            detune = 0.0025 * (idx - 1.5)
-            lfo = 1.0 + 0.08 * np.sin(2.0 * np.pi * (0.09 + 0.02 * idx) * t + idx)
+            detune = 0.0022 * (idx - 1.5)
+            lfo = 1.0 + 0.07 * np.sin(2.0 * np.pi * (0.08 + 0.02 * idx) * t + idx)
             left += env * lfo * (
                 np.sin(2.0 * np.pi * f * (1.0 + detune) * t)
-                + 0.22 * np.sin(2.0 * np.pi * f * 2.0 * t)
+                + 0.16 * np.sin(2.0 * np.pi * f * 2.0 * t)
             ) / len(freqs)
             right += env * lfo * (
                 np.sin(2.0 * np.pi * f * (1.0 - detune) * t + 0.35)
-                + 0.22 * np.sin(2.0 * np.pi * f * 2.0 * t + 0.2)
+                + 0.16 * np.sin(2.0 * np.pi * f * 2.0 * t + 0.2)
             ) / len(freqs)
 
-    # Gentle master fade in/out and low volume
     master_env = np.clip(t / 1.8, 0.0, 1.0) * np.clip((DUR - t) / 2.6, 0.0, 1.0)
-    left = np.tanh(left * 0.26 * master_env)
-    right = np.tanh(right * 0.26 * master_env)
+    left = np.tanh(left * 0.20 * master_env)
+    right = np.tanh(right * 0.20 * master_env)
 
     pcm = (np.clip(np.stack([left, right], axis=1), -1.0, 1.0) * 32767.0).astype(np.int16)
     with wave.open(str(wav_path), "wb") as wf:
@@ -165,65 +185,71 @@ def main():
     f_num = find_font(int(64 * SCALE))
     f_sub = find_font(int(24 * SCALE))
 
-    # Prepare peaceful audio (use repo audio if present, otherwise synthesize peaceful pad)
     audio_path = AUDIO_OVERRIDE
     if not audio_path.exists():
         audio_path = SCRIPT_DIR / "peaceful_pad.wav"
-        print("[AUDIO] No blue_led_peaceful.m4a found; synthesizing peaceful ambient pad...")
+        print("[AUDIO] Synthesizing slow peaceful ambient pad...", flush=True)
         synth_peaceful_ambient(audio_path)
     else:
-        print(f"[AUDIO] Using {audio_path}")
+        print(f"[AUDIO] Using {audio_path}", flush=True)
 
     silent_mp4 = SCRIPT_DIR / "silent_1080p60.mp4"
     enc = subprocess.Popen([
         "ffmpeg", "-y", "-loglevel", "error",
-        "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+        "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(SRC_FPS), "-i", "-",
+        "-vf", f"minterpolate=fps={OUT_FPS}:mi_mode=blend",
         "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
         str(silent_mp4),
     ], stdin=subprocess.PIPE)
 
+    httpd, port = start_local_server(SCRIPT_DIR)
+    url = f"http://127.0.0.1:{port}/{HTML_NAME}"
     t0 = time.time()
-    with sync_playwright() as p:
-        browser = p.chromium.launch(
-            headless=True,
-            args=[
-                "--no-sandbox",
-                "--disable-dev-shm-usage",
-                "--allow-file-access-from-files",
-                "--use-gl=angle",
-                "--use-angle=swiftshader",
-                "--enable-unsafe-swiftshader",
-                "--enable-webgl",
-            ],
-        )
-        page = browser.new_page(viewport={"width": W, "height": H}, device_scale_factor=1)
-        page.goto(HTML_PATH.as_uri(), wait_until="domcontentloaded")
-        page.wait_for_function("() => window.__READY__ === true", timeout=60000)
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(
+                headless=True,
+                args=[
+                    "--no-sandbox",
+                    "--disable-dev-shm-usage",
+                    "--disable-web-security",
+                    "--use-gl=angle",
+                    "--use-angle=swiftshader",
+                    "--enable-unsafe-swiftshader",
+                    "--enable-webgl",
+                ],
+            )
+            page = browser.new_page(viewport={"width": 720, "height": 1280}, device_scale_factor=1)
+            page.on("pageerror", lambda err: print(f"[PAGEERROR] {err}", flush=True))
+            page.goto(url, wait_until="load", timeout=60000)
+            page.wait_for_function("() => window.__READY__ === true", timeout=60000)
 
-        for i in range(NUM_FRAMES):
-            t = i / FPS
-            page.evaluate("(t) => window.renderAt(t)", t)
-            png_bytes = page.screenshot(type="png")
-            from io import BytesIO
-            im = Image.open(BytesIO(png_bytes)).convert("RGB")
-            if im.size != (W, H):
-                im = im.resize((W, H), Image.LANCZOS)
+            for i in range(NUM_FRAMES):
+                t = i / SRC_FPS
+                data_url = page.evaluate(
+                    "(t) => { window.renderAt(t); const c = document.querySelector('canvas'); return c.toDataURL('image/jpeg', 0.95); }",
+                    t,
+                )
+                jpg_bytes = base64.b64decode(data_url.split(",", 1)[1])
+                im = Image.open(io.BytesIO(jpg_bytes)).convert("RGB").resize((W, H), Image.LANCZOS)
 
-            for ct in (4.3, 9.8, 13.8, 17.0, 22.8, 28.2):
-                dist = abs(t - ct)
-                if dist < 0.14:
-                    alpha = (1.0 - dist / 0.14) * 0.45
-                    im = Image.blend(im, Image.new("RGB", (W, H), (210, 238, 255)), alpha)
+                for ct in (4.3, 9.8, 13.8, 17.0, 22.8, 28.2):
+                    dist = abs(t - ct)
+                    if dist < 0.14:
+                        alpha = (1.0 - dist / 0.14) * 0.42
+                        im = Image.blend(im, Image.new("RGB", (W, H), (210, 238, 255)), alpha)
 
-            draw_overlay(im, t, f_cap, f_num, f_sub)
-            enc.stdin.write(im.tobytes())
-            if i % 120 == 0:
-                print(f"[FRAME] {i}/{NUM_FRAMES} ({t:.1f}s) elapsed={time.time()-t0:.1f}s", flush=True)
+                draw_overlay(im, t, f_cap, f_num, f_sub)
+                enc.stdin.write(im.tobytes())
+                if i % 90 == 0:
+                    print(f"[FRAME] {i}/{NUM_FRAMES} ({t:.1f}s) elapsed={time.time()-t0:.1f}s", flush=True)
 
-        browser.close()
+            browser.close()
+    finally:
+        httpd.shutdown()
+        enc.stdin.close()
+        enc.wait()
 
-    enc.stdin.close()
-    enc.wait()
     if enc.returncode != 0:
         raise RuntimeError(f"FFmpeg video encode failed with code {enc.returncode}")
 
@@ -236,9 +262,8 @@ def main():
         "-shortest", "-movflags", "+faststart",
         str(OUT_MP4),
     ], check=True)
-    print(f"[DONE] {OUT_MP4} ({OUT_MP4.stat().st_size / (1024*1024):.2f} MB) in {time.time()-t0:.1f}s")
+    print(f"[DONE] {OUT_MP4} ({OUT_MP4.stat().st_size / (1024*1024):.2f} MB) in {time.time()-t0:.1f}s", flush=True)
 
 
 if __name__ == "__main__":
     main()
-```
