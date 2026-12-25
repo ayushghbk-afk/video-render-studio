@@ -1,5 +1,5 @@
-# run 2026-12-25T08:26:37.740Z
-# Roblox RIVALS All Live Events (Dec 25, 2026) - 9:16 YouTube Short
+# run 2026-12-25T08:30:32.285Z
+# Roblox RIVALS All Live Events - Fast-Cut Viral Hook + Kinetic Captions Short (22s, 9:16)
 import math
 import random
 import struct
@@ -7,15 +7,29 @@ import subprocess
 import wave
 from PIL import Image, ImageDraw, ImageFont
 
-random.seed(2026)
-W, H, FPS, DUR = 720, 1280, 24, 24
+random.seed(2027)
+W, H, FPS, DUR = 720, 1280, 24, 22
 TOTAL_FRAMES = FPS * DUR
 
-# 1. Synthesize clean upbeat gaming-festive chiptune/synth beat (stdlib only)
+CUTS = [
+    (0.0, 1.8, (48, 8, 18), (16, 6, 26), (255, 56, 78), "WAIT — STOP!", ["STOP SCROLLING!", "3 LIVE EVENTS"], "YOU ARE MISSING FREE RIVALS LOOT!"),
+    (1.8, 3.8, (8, 22, 48), (22, 8, 42), (0, 238, 255), "DEC 25, 2026", ["FREE SKINS +", "$250,000?!"], "WAIT FOR THE FREE CODE AT THE END!"),
+    (3.8, 5.8, (12, 38, 46), (52, 12, 22), (255, 76, 94), "EVENT #1 • ENDS JAN 9", ["RIVALSMAS", "IS LIVE NOW!"], "WIN 1 DUEL TODAY = FREE ADVENT KEY!"),
+    (5.8, 7.8, (18, 28, 54), (48, 12, 34), (255, 210, 48), "FESTIVE PRIZE WHEEL", ["2 FREE SPINS", "EVERY DAY!"], "WIN 5 & 20 DUELS FOR SNOWMAN SCYTHE!"),
+    (7.8, 9.8, (8, 34, 52), (16, 14, 46), (64, 245, 255), "5X CRYSTAL RUSH", ["FIRST 200", "CRYSTALS = 5X!"], "GRIND COCOA CAT & SNOWBALL EMOTE!"),
+    (9.8, 11.8, (42, 26, 4), (20, 10, 4), (255, 204, 0), "EVENT #2 • ENDS JAN 22", ["RIVALS JOINS", "ENC27 ESPORTS!"], "$250,000 PRIZE POOL AT LAN FINALS!"),
+    (11.8, 13.8, (34, 20, 8), (14, 14, 30), (255, 168, 38), "9 REGIONAL LEADERBOARDS", ["FREE ENTRY", "AGE 13+ ALL PLATFORMS"], "JOIN NOW IN THE LOBBY ENC CORNER!"),
+    (13.8, 15.8, (28, 10, 52), (10, 42, 48), (68, 255, 164), "EVENT #3 • ENDS DEC 31", ["ROBLOX", "GIFTSPLOSION!"], "841K+ PLAYERS WON THE RIVALS BADGE!"),
+    (15.8, 17.8, (16, 36, 48), (40, 14, 46), (110, 255, 190), "UNWRAPPING ALERT", ["OPEN GIFTS ON", "DEC 26 & DEC 31!"], "PLUS SEASON 4 RANKED IS STILL LIVE!"),
+    (17.8, 19.8, (44, 10, 34), (16, 12, 46), (255, 224, 56), "FREE CODE PAYOFF", ["CODE:", "COMMUNITY29"], "REDEEM IT NOW FOR A FREE WRAP!"),
+    (19.8, 22.0, (12, 18, 42), (46, 10, 46), (0, 238, 255), "COMMENT BELOW!", ["WHICH EVENT", "ARE YOU GRINDING?"], "LIKE & SUBSCRIBE FOR MORE RIVALS!"),
+]
+
+# 1. Synthesize high-energy phonk/gaming beat with bass drops & whoosh hits on every cut
 SR = 44100
 wav_path = "audio.wav"
-notes = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 440.00, 392.00]
-scene_cuts = [0.0, 3.5, 9.0, 14.5, 19.0]
+cut_times = [c[0] for c in CUTS]
+melody = [261.63, 311.13, 392.00, 466.16, 392.00, 311.13, 349.23, 311.13]
 
 with wave.open(wav_path, "wb") as wf:
     wf.setnchannels(2)
@@ -24,110 +38,56 @@ with wave.open(wav_path, "wb") as wf:
     buf = bytearray()
     for i in range(SR * DUR):
         t = i / SR
-        beat_idx = int(t * 4.0)
-        beat_pos = (t * 4.0) % 1.0
-        # Kick drum on every 2nd beat
+        beat_idx = int(t * 4.5)
+        beat_pos = (t * 4.5) % 1.0
+        # Punchy kick
         kick = 0.0
-        if beat_idx % 2 == 0 and beat_pos < 0.25:
-            kf = 120.0 * math.exp(-beat_pos * 18.0) + 42.0
-            kick = 0.35 * math.exp(-beat_pos * 14.0) * math.sin(2.0 * math.pi * kf * beat_pos)
-        # Arpeggio synth melody
-        nf = notes[beat_idx % len(notes)]
-        if t >= 9.0 and t < 14.5:
-            nf *= 1.122  # Shift up slightly for ENC27 hype
-        arp_env = math.exp(-beat_pos * 5.5)
-        arp = 0.16 * arp_env * (math.sin(2.0 * math.pi * nf * t) + 0.35 * math.sin(4.0 * math.pi * nf * t))
-        # Warm sub bass
-        bass_f = 65.41 if (beat_idx // 4) % 2 == 0 else 73.42
-        bass = 0.16 * math.sin(2.0 * math.pi * bass_f * t)
-        # Transition whoosh/chime on scene cuts
-        chime = 0.0
-        for sc in scene_cuts:
-            dt = t - sc
-            if 0.0 <= dt < 0.35:
-                chime += 0.28 * math.exp(-dt * 9.0) * math.sin(2.0 * math.pi * (880.0 + dt * 400.0) * dt)
-        # Fade in / fade out
-        fade = min(1.0, t / 0.4) * min(1.0, (DUR - t) / 0.8)
-        sample = max(-0.95, min(0.95, (kick + arp + bass + chime) * fade))
-        s_int = int(sample * 32767)
-        buf += struct.pack("<hh", s_int, s_int)
+        if beat_idx % 2 == 0 and beat_pos < 0.22:
+            kf = 145.0 * math.exp(-beat_pos * 22.0) + 44.0
+            kick = 0.42 * math.exp(-beat_pos * 15.0) * math.sin(2.0 * math.pi * kf * beat_pos)
+        # Snappy synth lead
+        nf = melody[beat_idx % len(melody)]
+        if 9.8 <= t < 13.8:
+            nf *= 1.189  # Hype pitch lift on ENC27
+        elif 17.8 <= t < 19.8:
+            nf *= 1.335  # Payoff lift on free code
+        lead = 0.16 * math.exp(-beat_pos * 6.0) * (
+            math.sin(2.0 * math.pi * nf * t) + 0.4 * math.sin(4.0 * math.pi * nf * t)
+        )
+        # Sub bass
+        bf = 55.0 if (beat_idx // 4) % 2 == 0 else 65.41
+        bass = 0.18 * math.sin(2.0 * math.pi * bf * t)
+        # Sharp transition impact + chime on every cut
+        hit = 0.0
+        for ct in cut_times:
+            dt = t - ct
+            if 0.0 <= dt < 0.25:
+                hit += 0.36 * math.exp(-dt * 14.0) * (
+                    math.sin(2.0 * math.pi * (95.0 * math.exp(-dt * 10.0) + 45.0) * dt)
+                    + 0.45 * math.sin(2.0 * math.pi * (920.0 + dt * 500.0) * dt)
+                )
+        fade = min(1.0, t / 0.15) * min(1.0, (DUR - t) / 0.5)
+        val = max(-0.95, min(0.95, (kick + lead + bass + hit) * fade))
+        s = int(val * 32767)
+        buf += struct.pack("<hh", s, s)
     wf.writeframes(bytes(buf))
 
-# 2. Fonts (Pillow built-in scalable default font)
-f_huge = ImageFont.load_default(size=66)
-f_title = ImageFont.load_default(size=52)
-f_sub = ImageFont.load_default(size=36)
-f_body = ImageFont.load_default(size=32)
-f_small = ImageFont.load_default(size=26)
+# 2. Fonts
+f_huge = ImageFont.load_default(size=72)
+f_big = ImageFont.load_default(size=58)
+f_tag = ImageFont.load_default(size=30)
+f_cap = ImageFont.load_default(size=40)
+f_small = ImageFont.load_default(size=24)
 
-# Particles (snowflakes + glowing sparks)
 particles = [
-    (random.uniform(0, W), random.uniform(0, H), random.uniform(2, 6), random.uniform(45, 130), random.uniform(0, 6.28))
-    for _ in range(90)
+    (random.uniform(0, W), random.uniform(0, H), random.uniform(2, 6), random.uniform(90, 220), random.uniform(0, 6.28))
+    for _ in range(85)
 ]
 
-SECTIONS = [
-    {
-        "start": 0.0, "end": 3.5,
-        "bg1": (12, 16, 42), "bg2": (36, 12, 58), "accent": (0, 235, 255),
-        "tag": "ROBLOX RIVALS • DEC 25, 2026",
-        "headline": ["EVERY EVENT", "LIVE RIGHT NOW!"],
-        "cards": [
-            ("EVENT 1", "RIVALSMAS 2026 (Update 26)"),
-            ("EVENT 2", "ENC27 Esports ($250K Prize!)"),
-            ("EVENT 3", "Roblox Giftsplosion 2026"),
-        ],
-    },
-    {
-        "start": 3.5, "end": 9.0,
-        "bg1": (10, 32, 48), "bg2": (54, 14, 24), "accent": (255, 72, 92),
-        "tag": "EVENT 1 OF 3 • ENDS JAN 9, 2027",
-        "headline": ["RIVALSMAS 2026", "FESTIVE UPDATE"],
-        "cards": [
-            ("ADVENT CALENDAR", "Win 1 duel/day = 1 Advent Key\nOpen doors for free skins!"),
-            ("FESTIVE WHEEL", "Win 5 & 20 duels = 2 FREE spins\n1% Legendary Snowman Scythe"),
-            ("5X CRYSTAL RUSH", "First 200 Crystals/day = 5x boost\nFree Code: COMMUNITY29"),
-        ],
-    },
-    {
-        "start": 9.0, "end": 14.5,
-        "bg1": (26, 18, 6), "bg2": (48, 28, 8), "accent": (255, 204, 0),
-        "tag": "EVENT 2 OF 3 • ENDS JAN 22, 2027",
-        "headline": ["RIVALS JOINS", "ENC27 ESPORTS!"],
-        "cards": [
-            ("$250,000 PRIZE", "32 players battle in 1v1 duels\nat Riyadh LAN Finals (Nov 2027)"),
-            ("9 LEADERBOARDS", "Live NOW! Top 16 get direct invites\nNext 64/region -> Feb Qualifiers"),
-            ("FREE TO ENTER", "Age 13+ • PC, Mobile & Console\nJoin in the lobby ENC corner"),
-        ],
-    },
-    {
-        "start": 14.5, "end": 19.0,
-        "bg1": (22, 10, 44), "bg2": (10, 42, 54), "accent": (72, 255, 168),
-        "tag": "EVENT 3 OF 3 • ENDS DEC 31, 2026",
-        "headline": ["GIFTSPLOSION", "2026 + SEASON 4"],
-        "cards": [
-            ("RIVALS BADGE", "841K+ players won it yesterday!\nEarn bonus free avatar items"),
-            ("UNWRAPPING DAYS", "Open your wrapped gifts on:\nDEC 26 (Tomorrow) & DEC 31"),
-            ("SEASON 4 RANKED", "Still LIVE alongside RIVALSMAS\nGlory progress keeps counting"),
-        ],
-    },
-    {
-        "start": 19.0, "end": 24.0,
-        "bg1": (14, 18, 36), "bg2": (44, 10, 42), "accent": (0, 235, 255),
-        "tag": "DAILY GRIND CHECKLIST",
-        "headline": ["DO THIS TODAY", "DON'T MISS OUT!"],
-        "cards": [
-            ("STEP 1", "Redeem code: COMMUNITY29\n(Free Community Wrap)"),
-            ("STEP 2", "Win 1 duel -> Open Advent Door\nWin 5 -> Free Prize Wheel Spin"),
-            ("STEP 3", "Pick your nation in ENC corner\nLIKE & SUBSCRIBE FOR MORE!"),
-        ],
-    },
-]
+def lerp(a, b, r):
+    return int(a + (b - a) * r)
 
-def lerp(a, b, t):
-    return int(a + (b - a) * t)
-
-def make_bg(c1, c2):
+def make_grad(c1, c2):
     im = Image.new("RGB", (W, H))
     d = ImageDraw.Draw(im)
     for y in range(H):
@@ -135,7 +95,21 @@ def make_bg(c1, c2):
         d.line([(0, y), (W, y)], fill=(lerp(c1[0], c2[0], r), lerp(c1[1], c2[1], r), lerp(c1[2], c2[2], r)))
     return im
 
-bgs = [make_bg(s["bg1"], s["bg2"]) for s in SECTIONS]
+def wrap_text(text, max_chars=24):
+    words = text.split()
+    lines, cur = [], ""
+    for w in words:
+        if len(cur) + len(w) + (1 if cur else 0) <= max_chars:
+            cur = (cur + " " + w).strip()
+        else:
+            if cur:
+                lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    return lines
+
+bgs = [make_grad(c[2], c[3]) for c in CUTS]
 
 cmd = [
     "ffmpeg", "-y", "-loglevel", "error",
@@ -149,81 +123,89 @@ proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
 for frame in range(TOTAL_FRAMES):
     t = frame / FPS
-    sec_idx = 0
-    for idx, s in enumerate(SECTIONS):
-        if s["start"] <= t < s["end"]:
-            sec_idx = idx
+    ci = len(CUTS) - 1
+    for idx, c in enumerate(CUTS):
+        if c[0] <= t < c[1]:
+            ci = idx
             break
-    sec = SECTIONS[sec_idx]
-    local_t = t - sec["start"]
-    accent = sec["accent"]
+    c_start, c_end, _, _, accent, tag, headlines, caption = CUTS[ci]
+    lt = t - c_start
+    cdur = c_end - c_start
 
-    im = bgs[sec_idx].copy()
+    im = bgs[ci].copy()
     d = ImageDraw.Draw(im)
 
-    # Subtle glowing aurora ribbon
-    for k in range(3):
-        pts = []
-        for x in range(0, W + 40, 40):
-            y = int(210 + k * 70 + math.sin(x * 0.008 + t * 1.8 + k) * 35)
-            pts.append((x, y))
-        d.line(pts, fill=(accent[0] // 3, accent[1] // 3, accent[2] // 3), width=8)
+    # Dynamic speed lines / neon diagonals
+    for k in range(-2, 7):
+        y_base = int(((k * 220) + t * 240) % (H + 260)) - 130
+        d.line([(0, y_base), (W, y_base - 140)], fill=(accent[0] // 4, accent[1] // 4, accent[2] // 4), width=5)
 
-    # Animated snow / spark particles
+    # Fast snow/spark streaks
     for px, py, pr, spd, ph in particles:
         yy = (py + t * spd) % H
-        xx = (px + math.sin(t * 2.0 + ph) * 18) % W
-        d.ellipse([xx - pr, yy - pr, xx + pr, yy + pr], fill=(220, 240, 255))
+        xx = (px + math.sin(t * 3.0 + ph) * 20) % W
+        d.ellipse([xx - pr, yy - pr, xx + pr, yy + pr], fill=(235, 245, 255))
+
+    # Impact camera shake on first 0.22s of each cut
+    shake_mag = max(0.0, 1.0 - lt / 0.22) * 14.0
+    sx = int(math.sin(t * 95.0) * shake_mag)
+    sy = int(math.cos(t * 87.0) * shake_mag)
 
     # Top progress bar
-    d.rectangle([36, 48, W - 36, 60], fill=(35, 40, 58))
-    prog_w = int((W - 72) * (t / DUR))
-    d.rectangle([36, 48, 36 + prog_w, 60], fill=accent)
+    d.rectangle([36, 46, W - 36, 58], fill=(32, 36, 52))
+    d.rectangle([36, 46, 36 + int((W - 72) * (t / DUR)), 58], fill=accent)
 
-    # Top pill tag
-    tag_y = 115
-    d.rounded_rectangle([60, tag_y - 28, W - 60, tag_y + 28], radius=24, fill=(18, 22, 34), outline=accent, width=3)
-    d.text((W // 2, tag_y), sec["tag"], font=f_small, fill=accent, anchor="mm")
+    # Cut counter pill
+    d.rounded_rectangle([64 + sx, 98 + sy, W - 64 + sx, 156 + sy], radius=26, fill=(14, 16, 28), outline=accent, width=4)
+    d.text((W // 2 + sx, 127 + sy), tag, font=f_tag, fill=accent, anchor="mm")
 
-    # Animated headline (pop-in bounce)
-    slide = max(0.0, 1.0 - min(1.0, local_t / 0.30))
-    y_off = int(slide * slide * 45)
-    for idx_h, line in enumerate(sec["headline"]):
-        hy = 225 + idx_h * 74 + y_off
-        d.text((W // 2, hy), line, font=f_huge if sec_idx == 0 else f_title, fill="white", anchor="mm", stroke_width=4, stroke_fill=(8, 10, 18))
+    # Center dramatic card with pop-in bounce
+    pop = min(1.0, lt / 0.18)
+    ease = 1.0 - (1.0 - pop) ** 3
+    box_pad = int((1.0 - ease) * 65)
+    bx0, by0, bx1, by1 = 44 + box_pad + sx, 250 + sy, W - 44 - box_pad + sx, 680 + sy
+    d.rounded_rectangle([bx0, by0, bx1, by1], radius=34, fill=(14, 18, 30), outline=accent, width=6)
 
-    # Accent divider line
-    d.rectangle([160, 345, W - 160, 353], fill=accent)
+    # Glowing top bar inside hero card
+    d.rounded_rectangle([bx0 + 28, by0 + 22, bx1 - 28, by0 + 34], radius=6, fill=accent)
 
-    # Animated feature cards
-    card_top = 405
-    card_h = 215
-    card_gap = 32
-    for c_idx, (c_title, c_body) in enumerate(sec["cards"]):
-        delay = 0.12 + c_idx * 0.16
-        cp = max(0.0, min(1.0, (local_t - delay) / 0.28))
-        ease = 1.0 - (1.0 - cp) ** 3
-        if cp <= 0.0:
-            continue
-        x_shift = int((1.0 - ease) * 140)
-        y0 = card_top + c_idx * (card_h + card_gap)
-        x0 = 48 + x_shift
-        x1 = W - 48 + x_shift
-        d.rounded_rectangle([x0, y0, x1, y0 + card_h], radius=26, fill=(16, 20, 34), outline=accent, width=4)
-        # Badge strip
-        d.rounded_rectangle([x0 + 24, y0 + 20, x0 + 340, y0 + 66], radius=14, fill=accent)
-        d.text((x0 + 182, y0 + 43), c_title, font=f_small, fill=(10, 12, 20), anchor="mm")
-        # Multi-line body text
-        lines = c_body.split("\n")
-        for li, line in enumerate(lines):
-            d.text((x0 + 28, y0 + 96 + li * 48), line, font=f_body, fill=(242, 246, 255), anchor="lm")
+    # Hero headlines
+    for hi, hline in enumerate(headlines):
+        hy = 415 + hi * 96 + sy
+        hfont = f_huge if len(hline) <= 13 else f_big
+        hcol = accent if (hi == 1 and ci in (1, 5, 9)) else (255, 255, 255)
+        d.text((W // 2 + sx, hy), hline, font=hfont, fill=hcol, anchor="mm", stroke_width=5, stroke_fill=(6, 8, 14))
 
-    # Bottom footer watermark
-    d.text((W // 2, H - 72), "@hackerdon_roblox • CodeWithVikrant", font=f_small, fill=(180, 195, 220), anchor="mm")
+    # Kinetic burned-in Shorts captions (word-by-word highlight reveal!)
+    cap_lines = wrap_text(caption, 22)
+    cap_words = caption.split()
+    words_shown = max(1, min(len(cap_words), int((lt / max(0.35, cdur * 0.72)) * len(cap_words)) + 1))
+    active_word = cap_words[words_shown - 1]
+
+    cap_box_y0 = 780 + sy
+    cap_box_h = 56 + len(cap_lines) * 62
+    d.rounded_rectangle([40 + sx, cap_box_y0, W - 40 + sx, cap_box_y0 + cap_box_h], radius=26, fill=(10, 12, 20), outline=(255, 255, 255), width=3)
+
+    # Draw progressive revealed caption lines
+    revealed_text = " ".join(cap_words[:words_shown])
+    r_lines = wrap_text(revealed_text, 22)
+    for li, rline in enumerate(r_lines):
+        cy = cap_box_y0 + 52 + li * 60
+        fill_col = (255, 232, 64) if li == len(r_lines) - 1 else (255, 255, 255)
+        d.text((W // 2 + sx, cy), rline, font=f_cap, fill=fill_col, anchor="mm", stroke_width=4, stroke_fill=(0, 0, 0))
+
+    # Watermark
+    d.text((W // 2, H - 68), "@hackerdon_roblox • CodeWithVikrant", font=f_small, fill=(195, 210, 232), anchor="mm")
+
+    # Crisp 2-frame flash on cut boundaries
+    if lt < 0.085 and ci > 0:
+        flash_alpha = int((1.0 - lt / 0.085) * 140)
+        overlay = Image.new("RGB", (W, H), (255, 255, 255))
+        im = Image.blend(im, overlay, flash_alpha / 255.0)
 
     proc.stdin.write(im.tobytes())
 
 proc.stdin.close()
 if proc.wait() != 0:
     raise SystemExit("ffmpeg failed")
-print("Rendered video.mp4 successfully")
+print("Rendered upgraded fast-cut video.mp4 successfully")
