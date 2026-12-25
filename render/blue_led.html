@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #0d121a; width: 720px; height: 1280px; }
+  canvas { display: block; width: 720px; height: 1280px; }
+</style>
+</head>
+<body>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const W = 720, H = 1280;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.18;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0f151e);
+scene.fog = new THREE.FogExp2(0x101722, 0.020);
+
+const camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 140);
+
+// Dark HDR Studio IBL (PMREMGenerator)
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene();
+envScene.background = new THREE.Color(0x090d14);
+const cardGeo = new THREE.PlaneGeometry(14, 8);
+const card1 = new THREE.Mesh(cardGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 3.6, 4.4), side: THREE.DoubleSide }));
+card1.position.set(0, 10, 8); card1.lookAt(0, 0, 0); envScene.add(card1);
+const card2 = new THREE.Mesh(cardGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 2.8, 4.5), side: THREE.DoubleSide }));
+card2.position.set(-12, 4, -6); card2.lookAt(0, 0, 0); envScene.add(card2);
+const card3 = new THREE.Mesh(cardGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(4.0, 3.1, 2.0), side: THREE.DoubleSide }));
+card3.position.set(12, 5, -4); card3.lookAt(0, 0, 0); envScene.add(card3);
+const envTex = pmrem.fromScene(envScene, 0.04).texture;
+scene.environment = envTex;
+
+// Three-Point + Hemisphere Lighting
+const hemi = new THREE.HemisphereLight(0xaec8e8, 0x2a2420, 0.95);
+scene.add(hemi);
+
+const keyLight = new THREE.DirectionalLight(0xfff1dc, 2.4);
+keyLight.position.set(9, 16, 11);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(1024, 1024);
+keyLight.shadow.camera.near = 1; keyLight.shadow.camera.far = 45;
+const sc = 12;
+keyLight.shadow.camera.left = -sc; keyLight.shadow.camera.right = sc;
+keyLight.shadow.camera.top = sc; keyLight.shadow.camera.bottom = -sc;
+keyLight.shadow.bias = -0.0005;
+keyLight.shadow.normalBias = 0.03;
+scene.add(keyLight);
+
+const rimLight = new THREE.DirectionalLight(0x56b4ff, 1.3);
+rimLight.position.set(-10, 8, -10);
+scene.add(rimLight);
+
+const blueGlowLight = new THREE.PointLight(0x18c4ff, 0, 24, 1.6);
+blueGlowLight.position.set(0, 3.2, 2.0);
+scene.add(blueGlowLight);
+
+const inkMat = new THREE.LineBasicMaterial({ color: 0x0b0f16 });
+function addOutline(mesh, threshold = 22) {
+  mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, threshold), inkMat));
+  return mesh;
+}
+function makeBox(w, h, d, mat, cast = true, recv = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.castShadow = cast; m.receiveShadow = recv;
+  return addOutline(m);
+}
+
+function makePCBTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#142623'; ctx.fillRect(0, 0, 1024, 1024);
+  ctx.strokeStyle = '#1b3631'; ctx.lineWidth = 2;
+  for (let i = 0; i <= 1024; i += 64) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 1024); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(1024, i); ctx.stroke();
+  }
+  ctx.strokeStyle = '#2d685c'; ctx.lineWidth = 5;
+  for (let k = 0; k < 28; k++) {
+    const x = 60 + (k * 37) % 900;
+    const y0 = (k * 71) % 300;
+    ctx.beginPath();
+    ctx.moveTo(x, y0); ctx.lineTo(x, y0 + 220);
+    ctx.lineTo(x + (k % 2 === 0 ? 70 : -70), y0 + 290);
+    ctx.lineTo(x + (k % 2 === 0 ? 70 : -70), y0 + 620);
+    ctx.stroke();
+    ctx.fillStyle = '#cfa855';
+    ctx.beginPath(); ctx.arc(x, y0, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + (k % 2 === 0 ? 70 : -70), y0 + 620, 7, 0, Math.PI * 2); ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  return tex;
+}
+
+function makeLabelTexture(text, subtext = '', bg = '#18212e', fg = '#e8f1ff', accent = '#00d2ff', w = 512, h = 192) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = accent; ctx.lineWidth = 8; ctx.strokeRect(8, 8, w - 16, h - 16);
+  ctx.fillStyle = fg;
+  ctx.font = `bold ${subtext ? 58 : 74}px sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, w / 2, subtext ? h * 0.40 : h * 0.52);
+  if (subtext) {
+    ctx.fillStyle = accent; ctx.font = 'bold 32px sans-serif';
+    ctx.fillText(subtext, w / 2, h * 0.74);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeRulerTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 1024;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#dde6ee'; ctx.fillRect(0, 0, 256, 1024);
+  ctx.strokeStyle = '#182230'; ctx.lineWidth = 6; ctx.strokeRect(4, 4, 248, 1016);
+  for (let i = 0; i <= 40; i++) {
+    const ev = i / 10, y = 940 - (ev / 4.0) * 860;
+    const major = i % 10 === 0, mid = i % 5 === 0;
+    ctx.strokeStyle = '#182230'; ctx.lineWidth = major ? 6 : 3;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(major ? 95 : mid ? 65 : 38, y); ctx.stroke();
+    if (major) {
+      ctx.fillStyle = '#101824'; ctx.font = 'bold 48px sans-serif';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(`${ev.toFixed(0)} eV`, 108, y);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeWaferTexture(label, baseHex, lineHex) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = lineHex; ctx.lineWidth = 3;
+  for (let i = 0; i <= 512; i += 32) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.font = 'bold 54px sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeCrackTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#2a3345'; ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = '#ff4b5c'; ctx.lineWidth = 8;
+  [
+    [[256,256],[190,140],[110,60],[60,20]],
+    [[256,256],[340,180],[440,100],[490,40]],
+    [[256,256],[160,310],[60,400],[10,480]],
+    [[256,256],[360,330],[420,450],[470,500]],
+    [[256,256],[260,120],[220,20]],
+    [[256,256],[240,390],[290,490]],
+  ].forEach(p => {
+    ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]);
+    p.slice(1).forEach(pt => ctx.lineTo(pt[0], pt[1]));
+    ctx.stroke();
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const pcbMat = new THREE.MeshStandardMaterial({ map: makePCBTexture(), roughness: 0.42, metalness: 0.18 });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), pcbMat);
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+scene.add(floor);
+
+const brassMat = new THREE.MeshStandardMaterial({ color: 0xd1a453, roughness: 0.28, metalness: 0.88, envMap: envTex });
+const slateMat = new THREE.MeshStandardMaterial({ color: 0x263142, roughness: 0.55, metalness: 0.25 });
+const steelMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b2, roughness: 0.25, metalness: 0.85, envMap: envTex });
+
+[[-5.2,-3.5],[5.4,-3.2],[-4.8,3.2],[5.1,3.4],[-6.2,-0.5],[6.4,0.2],[-3.8,-5.0],[3.8,-5.0]].forEach(([sx, sz], i) => {
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.55 + (i % 2) * 0.25, 16), i % 2 === 0 ? steelMat : brassMat);
+  cyl.position.set(sx, 0.32, sz); cyl.castShadow = true;
+  addOutline(cyl, 35); scene.add(cyl);
+});
+
+// 1. LED TRIO
+const gTrio = new THREE.Group(); scene.add(gTrio);
+const baseBar = makeBox(8.2, 0.65, 2.8, slateMat); baseBar.position.set(0, 0.32, 0); gTrio.add(baseBar);
+
+function buildLED(colorHex, emissiveHex, x, lit = true, cracked = false) {
+  const grp = new THREE.Group(); grp.position.set(x, 0.65, 0);
+  const leadGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.9, 10);
+  const l1 = new THREE.Mesh(leadGeo, steelMat); l1.position.set(-0.22, 0.35, 0);
+  const l2 = new THREE.Mesh(leadGeo, steelMat); l2.position.set(0.22, 0.35, 0);
+  grp.add(l1, l2);
+  const dieMat = new THREE.MeshStandardMaterial({
+    color: lit ? colorHex : 0x2c3442, emissive: lit ? emissiveHex : 0x000000,
+    emissiveIntensity: lit ? 2.8 : 0, roughness: 0.25
+  });
+  const die = makeBox(0.45, 0.28, 0.45, dieMat); die.position.set(0, 1.0, 0); grp.add(die);
+  const domeMat = new THREE.MeshPhysicalMaterial({
+    color: cracked ? 0x2f3b52 : colorHex, emissive: lit ? emissiveHex : 0x000000,
+    emissiveIntensity: lit ? 0.55 : 0, roughness: cracked ? 0.65 : 0.12,
+    transparent: true, opacity: cracked ? 0.85 : 0.72, clearcoat: 1.0, envMap: envTex
+  });
+  const domeCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.35, 24), domeMat); domeCyl.position.y = 1.48;
+  const domeCap = new THREE.Mesh(new THREE.SphereGeometry(0.75, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), domeMat); domeCap.position.y = 2.15;
+  grp.add(domeCyl, domeCap);
+  if (cracked) {
+    const qMark = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.5), new THREE.MeshBasicMaterial({ map: makeLabelTexture('?', '1962-93', '#161c28', '#ff6470', '#ff4757', 256, 128) }));
+    qMark.position.set(0, 3.3, 0.2); grp.add(qMark);
+  }
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.22, 24), slateMat); rim.position.y = 0.82;
+  addOutline(rim, 35); grp.add(rim);
+  grp.userData = { dieMat, domeMat };
+  return grp;
+}
+const ledRed = buildLED(0xff384c, 0xff2238, -2.5, true, false);
+const ledGreen = buildLED(0x28e070, 0x16cc5a, 0.0, true, false);
+const ledBlue = buildLED(0x18c4ff, 0x00a8ff, 2.5, false, true);
+gTrio.add(ledRed, ledGreen, ledBlue);
+
+const labelRed = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.72), new THREE.MeshBasicMaterial({ map: makeLabelTexture('RED', '1962 • 1.8 eV', '#261418', '#fff', '#ff4757') }));
+labelRed.position.set(-2.5, 0.34, 1.42);
+const labelGreen = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.72), new THREE.MeshBasicMaterial({ map: makeLabelTexture('GREEN', '1968 • 2.2 eV', '#12261a', '#fff', '#2ed573') }));
+labelGreen.position.set(0.0, 0.34, 1.42);
+const labelBlue = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.72), new THREE.MeshBasicMaterial({ map: makeLabelTexture('BLUE', '30 YRS LATER', '#121f2e', '#fff', '#00d2ff') }));
+labelBlue.position.set(2.5, 0.34, 1.42);
+gTrio.add(labelRed, labelGreen, labelBlue);
+
+// 2. BANDGAP CLIFFS (tightened framing so 3.4 eV never touches top header)
+const gCliffs = new THREE.Group(); scene.add(gCliffs);
+const rulerMesh = makeBox(1.5, 6.0, 0.14, new THREE.MeshStandardMaterial({ map: makeRulerTexture(), roughness: 0.4 }));
+rulerMesh.position.set(-3.4, 3.2, -1.6); gCliffs.add(rulerMesh);
+
+function makeCliffTower(x, height, colorHex, evLabel) {
+  const grp = new THREE.Group(); grp.position.set(x, 0, 0);
+  const base = makeBox(1.85, 0.7, 2.2, slateMat); base.position.set(0, 0.35, 0); grp.add(base);
+  const pillar = makeBox(1.05, height, 1.45, new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.32, metalness: 0.2 }));
+  pillar.position.set(-0.38, 0.7 + height / 2, 0); grp.add(pillar);
+  const badge = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.54), new THREE.MeshBasicMaterial({ map: makeLabelTexture(evLabel, '', '#141a24', '#ffffff', '#' + colorHex.toString(16).padStart(6, '0'), 256, 96) }));
+  badge.position.set(0, 0.7 + height + 0.44, 0.65); grp.add(badge);
+  const hole = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.30, 18), new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide }));
+  hole.rotation.x = -Math.PI / 2; hole.position.set(0.55, 0.72, 0); grp.add(hole);
+  const electron = new THREE.Mesh(new THREE.SphereGeometry(0.20, 16, 16), new THREE.MeshBasicMaterial({ color: 0xe8faff }));
+  const photon = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 }));
+  grp.add(electron, photon);
+  grp.userData = { electron, photon, topY: 0.7 + height + 0.20, baseY: 0.92 };
+  return grp;
+}
+const cliffRed = makeCliffTower(-1.4, 1.7, 0xff3b4f, '1.8 eV');
+const cliffGreen = makeCliffTower(0.85, 2.35, 0x22e06e, '2.2 eV');
+const cliffBlue = makeCliffTower(3.1, 3.65, 0x14c4ff, '3.4 eV');
+gCliffs.add(cliffRed, cliffGreen, cliffBlue);
+
+// 3. CRACKING CRYSTAL (pulled back so full LATTICE CRACK sign fits comfortably inside frame)
+const gCrack = new THREE.Group(); scene.add(gCrack);
+const crackMat = new THREE.MeshStandardMaterial({ map: makeCrackTexture(), roughness: 0.55, metalness: 0.15 });
+const crackLeft = makeBox(2.2, 1.3, 3.2, crackMat); crackLeft.position.set(-1.12, 1.4, 0);
+const crackRight = makeBox(2.2, 1.3, 3.2, crackMat); crackRight.position.set(1.12, 1.4, 0);
+gCrack.add(crackLeft, crackRight);
+const failSign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.96), new THREE.MeshBasicMaterial({ map: makeLabelTexture('LATTICE CRACK', 'DEFECTS • NO GLOW', '#2b1218', '#ffffff', '#ff4757', 512, 160) }));
+failSign.position.set(0, 3.2, 0.4); gCrack.add(failSign);
+
+const shards = [];
+for (let i = 0; i < 16; i++) {
+  const s = makeBox(0.32, 0.22, 0.32, crackMat); gCrack.add(s);
+  shards.push({ mesh: s, vx: (i % 2 === 0 ? 1 : -1) * (1.5 + (i * 0.45) % 2.8), vy: 2.2 + (i * 0.7) % 3.2, vz: ((i % 3) - 1) * 1.4 });
+}
+
+// 4. GaN LAYERED SANDWICH
+const gSandwich = new THREE.Group(); scene.add(gSandwich);
+const layers = [
+  { label: 'SAPPHIRE SUBSTRATE', bg: '#2c3d59', ln: '#4b658f', h: 0.58, targetY: 0.65 },
+  { label: 'n-TYPE GaN', bg: '#1e5078', ln: '#3a8ac4', h: 0.48, targetY: 1.24 },
+  { label: 'InGaN QUANTUM WELL', bg: '#00a8e8', ln: '#99ecff', h: 0.32, targetY: 1.70 },
+  { label: 'p-TYPE GaN', bg: '#24486e', ln: '#5fa8e8', h: 0.48, targetY: 2.16 },
+];
+const layerMeshes = layers.map((ly) => {
+  const mat = new THREE.MeshStandardMaterial({ map: makeWaferTexture(ly.label, ly.bg, ly.ln), roughness: 0.28, metalness: 0.35, envMap: envTex });
+  const m = makeBox(4.6, ly.h, 3.6, mat); m.position.set(0, ly.targetY + 5, 0); gSandwich.add(m);
+  return { mesh: m, targetY: ly.targetY, mat };
+});
+const beamMat = new THREE.MeshBasicMaterial({ color: 0x22d0ff, transparent: true, opacity: 0.0, side: THREE.DoubleSide });
+const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.65, 7.5, 24, 1, true), beamMat);
+beam.position.set(0, 6.0, 0); gSandwich.add(beam);
+const photons = [];
+for (let i = 0; i < 24; i++) {
+  const p = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), new THREE.MeshBasicMaterial({ color: 0x6be8ff }));
+  gSandwich.add(p);
+  photons.push({ mesh: p, ang: (i / 24) * Math.PI * 2, rad: 0.4 + (i % 4) * 0.35, phase: i * 0.37 });
+}
+
+// 5. FINALE (Bulb, Phone, TV)
+const gFinale = new THREE.Group(); scene.add(gFinale);
+const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff8e6, emissiveIntensity: 2.2, roughness: 0.15 });
+const yellowPhosphorMat = new THREE.MeshPhysicalMaterial({ color: 0xffd23f, emissive: 0xffb800, emissiveIntensity: 0.85, roughness: 0.25, transparent: true, opacity: 0.78 });
+const bulbBase = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.48, 0.85, 20), brassMat); bulbBase.position.set(0, 0.42, 0); addOutline(bulbBase, 35);
+const bulbGlobe = new THREE.Mesh(new THREE.SphereGeometry(1.05, 24, 20), whiteMat); bulbGlobe.position.set(0, 1.65, 0);
+const phosphorDome = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 16, 0, Math.PI * 2, 0, Math.PI / 2), yellowPhosphorMat); phosphorDome.position.set(0, 0.9, 0);
+gFinale.add(bulbBase, bulbGlobe, phosphorDome);
+
+const phoneBody = makeBox(1.5, 2.9, 0.18, slateMat); phoneBody.position.set(-2.45, 1.48, 0.2); phoneBody.rotation.y = 0.24;
+const phoneScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 2.6), new THREE.MeshBasicMaterial({ map: makeLabelTexture('OLED / LED', 'WHITE LIGHT', '#e8f6ff', '#0c1824', '#00a8ff', 256, 512) }));
+phoneScreen.position.set(0, 0, 0.10); phoneBody.add(phoneScreen); gFinale.add(phoneBody);
+
+const tvStand = makeBox(0.9, 0.35, 0.5, slateMat); tvStand.position.set(2.5, 0.18, 0.2);
+const tvBody = makeBox(3.0, 1.85, 0.18, slateMat); tvBody.position.set(2.5, 1.32, 0.2); tvBody.rotation.y = -0.24;
+const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(2.76, 1.6), new THREE.MeshBasicMaterial({ map: makeLabelTexture('4K TV', 'BLUE LED BACKLIGHT', '#0d2238', '#ffffff', '#22d0ff', 512, 288) }));
+tvScreen.position.set(0, 0, 0.10); tvBody.add(tvScreen); gFinale.add(tvStand, tvBody);
+
+function easeOutCubic(x) { return 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3); }
+function easeInOutCubic(x) {
+  const t = Math.max(0, Math.min(1, x));
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+window.renderAt = function(t) {
+  gTrio.visible = t < 4.3;
+  gCliffs.visible = t >= 4.3 && t < 17.0;
+  gCrack.visible = t >= 17.0 && t < 22.8;
+  gSandwich.visible = t >= 22.8 && t < 28.2;
+  gFinale.visible = t >= 28.2;
+  blueGlowLight.intensity = 0;
+
+  if (gTrio.visible) {
+    const p = easeInOutCubic(t / 4.3);
+    camera.position.set(-1.5 + p * 3.8, 3.3 - p * 0.4, 9.6 - p * 1.4);
+    camera.lookAt(p * 1.8, 1.5, 0);
+    ledRed.userData.dieMat.emissiveIntensity = 2.6 + Math.sin(t * 7) * 0.35;
+    ledGreen.userData.dieMat.emissiveIntensity = 2.6 + Math.sin(t * 7 + 1.5) * 0.35;
+    if (t > 2.6) { blueGlowLight.intensity = 10 + Math.sin(t * 25) * 8; blueGlowLight.position.set(2.5, 2.2, 1.5); }
+  } else if (gCliffs.visible) {
+    const lt = t - 4.3;
+    [[cliffRed, 1.6, 0.0], [cliffGreen, 1.9, 0.33], [cliffBlue, 2.2, 0.66]].forEach(([cl, spd, off]) => {
+      const cyc = (t * spd + off) % 1.0;
+      const e = cl.userData.electron, ph = cl.userData.photon;
+      if (cyc < 0.45) { e.position.set(-0.38 + (cyc / 0.45) * 0.93, cl.userData.topY, 0); ph.visible = false; }
+      else if (cyc < 0.72) { const u = (cyc - 0.45) / 0.27; e.position.set(0.55, cl.userData.topY - (cl.userData.topY - cl.userData.baseY) * u * u, 0); ph.visible = false; }
+      else { const u = (cyc - 0.72) / 0.28; e.position.set(0.55, cl.userData.baseY, 0); ph.visible = true; ph.position.set(0.55 + u * 0.65, cl.userData.baseY + u * 2.1, u * 0.7); ph.scale.setScalar(0.8 + u * 1.0); }
+    });
+    if (t < 9.8) {
+      const p = easeInOutCubic(lt / 5.5);
+      camera.position.set(0.5 + p * 0.8, 3.0 + p * 0.6, 10.6 - p * 0.8);
+      camera.lookAt(0.5, 2.0, 0);
+    } else if (t < 13.8) {
+      const p = easeInOutCubic((t - 9.8) / 4.0);
+      camera.position.set(-0.6 + p * 0.5, 3.6, 12.6);
+      camera.lookAt(0.5, 2.4, 0);
+    } else {
+      const p = easeInOutCubic((t - 13.8) / 3.2);
+      camera.position.set(-1.2 + p * 3.8, 3.2 + p * 1.2, 12.8 - p * 0.8);
+      camera.lookAt(0.6 + p * 1.5, 2.2 + p * 0.7, 0);
+    }
+  } else if (gCrack.visible) {
+    const lt = t - 17.0;
+    const shake = lt > 1.2 && lt < 3.6 ? Math.sin(t * 70) * 0.14 : 0;
+    const split = Math.max(0, (lt - 2.0) * 0.75);
+    crackLeft.position.set(-1.12 - split, 1.4, 0); crackLeft.rotation.z = split * 0.18;
+    crackRight.position.set(1.12 + split, 1.4, 0); crackRight.rotation.z = -split * 0.18;
+    shards.forEach((s) => {
+      const dt = Math.max(0, lt - 2.0);
+      s.mesh.visible = dt > 0;
+      s.mesh.position.set(s.vx * dt, 1.6 + s.vy * dt - 4.2 * dt * dt, s.vz * dt);
+      s.mesh.rotation.set(dt * 4, dt * 3, 0);
+    });
+    camera.position.set(shake, 4.0 + shake, 11.4);
+    camera.lookAt(0, 1.8, 0);
+  } else if (gSandwich.visible) {
+    const lt = t - 22.8;
+    layerMeshes.forEach((lm, idx) => {
+      const dropP = easeOutCubic((lt - idx * 0.42) / 0.65);
+      lm.mesh.position.y = lm.targetY + (1 - dropP) * 5.2;
+      if (idx === 2 && lt > 2.0) { lm.mat.emissive.setHex(0x00c8ff); lm.mat.emissiveIntensity = 1.6 + Math.sin(t * 14) * 0.35; }
+    });
+    const ignite = Math.max(0, Math.min(1, (lt - 2.1) / 0.7));
+    beamMat.opacity = ignite * 0.42;
+    blueGlowLight.intensity = ignite * 55; blueGlowLight.position.set(0, 3.5, 1.5);
+    photons.forEach((p) => {
+      p.mesh.visible = ignite > 0.05;
+      p.mesh.position.set(Math.cos(p.ang + t * 2.2) * p.rad, 2.3 + ((lt * 4.5 + p.phase) % 5.5), Math.sin(p.ang + t * 2.2) * p.rad);
+    });
+    const camP = easeInOutCubic(lt / 5.4);
+    camera.position.set(-2.6 + camP * 5.2, 3.8 + camP * 0.6, 10.6);
+    camera.lookAt(0, 1.9, 0);
+  } else {
+    const lt = t - 28.2;
+    const p = easeInOutCubic(Math.min(1, lt / 5.8));
+    camera.position.set(-0.6 + p * 0.8, 3.0 + p * 0.8, 10.8 + p * 2.8);
+    camera.lookAt(0.0, 1.5, 0);
+    bulbGlobe.material.emissiveIntensity = 1.8 + Math.sin(t * 6) * 0.25;
+    blueGlowLight.color.setHex(0xfff4d6); blueGlowLight.intensity = 42; blueGlowLight.position.set(0, 2.6, 2.2);
+  }
+  renderer.render(scene, camera);
+};
+
+window.renderAt(0);
+window.__READY__ = true;
+</script>
+</body>
+</html>
