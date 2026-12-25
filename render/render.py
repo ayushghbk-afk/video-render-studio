@@ -1,4 +1,4 @@
-# run 2026-12-25T09:56:27.641Z
+# run 2026-12-25T09:58:01.102Z
 import base64
 import functools
 import http.server
@@ -12,18 +12,26 @@ import time
 import wave
 from pathlib import Path
 
-import numpy as np
-from PIL import Image, ImageDraw, ImageFont
 
-
-def ensure_playwright():
-    try:
-        from playwright.sync_api import sync_playwright  # noqa: F401
-    except ImportError:
-        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "playwright"], check=True)
+def ensure_deps():
+    missing = []
+    for mod, pkg in (("numpy", "numpy"), ("PIL", "pillow"), ("playwright", "playwright")):
+        try:
+            __import__(mod)
+        except ImportError:
+            missing.append(pkg)
+    if missing:
+        print(f"[SETUP] Installing {missing}...", flush=True)
+        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", *missing], check=True)
     subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], check=True)
     subprocess.run([sys.executable, "-m", "playwright", "install-deps", "chromium"], check=False)
 
+
+ensure_deps()
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+from playwright.sync_api import sync_playwright
 
 W, H = 1080, 1920
 SRC_FPS = 30
@@ -175,9 +183,6 @@ def draw_overlay(im, t, f_cap, f_num, f_sub):
 
 
 def main():
-    ensure_playwright()
-    from playwright.sync_api import sync_playwright
-
     if not HTML_PATH.exists():
         raise FileNotFoundError(f"Missing scene file: {HTML_PATH}")
 
