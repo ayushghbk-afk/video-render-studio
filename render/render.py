@@ -1,5 +1,5 @@
-# run 2026-12-26T08:19:58.693Z
-# Viral Three.js Short — Reel #4: Give Away One Memory (10s fast render)
+# run 2026-12-26T08:25:31.044Z
+# Viral Three.js Short — Reel #5: The Mountain Outside Town Just Breathed (10s fast render)
 import base64
 import functools
 import http.server
@@ -38,13 +38,13 @@ DUR = 10.0
 NUM_FRAMES = int(FPS * DUR)
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-HTML_NAME = "story_memory_cube.html"
+HTML_NAME = "story_mountain_breathed.html"
 OUT_MP4 = Path(os.environ.get("OUTPUT_VIDEO", "video.mp4")).resolve()
 
 SCENES = [
-    (0.0, 3.5, "NEW RULE", "ONE MEMORY ONLY", ["Trade", "one", "memory", "for", "gold."], (34, 211, 238)),
-    (3.5, 7.0, "THE OFFER", "IT'S GLOWING", ["She", "gave", "up", "one", "day."], (245, 158, 11)),
-    (7.0, 10.0, "PLOT TWIST", "WHO IS SHE?", ["Now", "she", "forgot", "her", "NAME."], (163, 230, 53)),
+    (0.0, 4.0, "MYSTERY", "UNDERGROUND RUMBLE", ["Every", "morning", "the", "town", "shook."], (34, 211, 238)),
+    (4.0, 7.0, "NOT TRAINS", "WAIT FOR IT...", ["Then", "the", "mountain", "took", "a", "BREATH."], (245, 158, 11)),
+    (7.0, 10.0, "PLOT TWIST", "IT'S AWAKE", ["Two", "eyes", "just", "OPENED."], (255, 59, 79)),
 ]
 
 
@@ -65,10 +65,10 @@ def start_server(d):
 def synth_audio(path):
     sr = 48000
     t = np.linspace(0.0, DUR, int(sr * DUR), endpoint=False)
-    pad = np.sin(2 * np.pi * 174.6 * t) * 0.14 + np.sin(2 * np.pi * 261.6 * t) * 0.09
-    chime = np.exp(-((t - 5.5).clip(0)) * 2.5) * (t >= 5.5) * np.sin(2 * np.pi * 880 * t) * 0.16
+    rumble = np.sin(2 * np.pi * 45 * t) * 0.28 + np.sin(2 * np.pi * 68 * t) * 0.14
+    rumble *= (0.6 + 0.4 * np.sin(2 * np.pi * 0.8 * t))
     env = np.clip(t / 0.3, 0, 1) * np.clip((DUR - t) / 0.4, 0, 1)
-    sig = (pad + chime) * env
+    sig = rumble * env
     pcm = np.clip(np.stack([sig, sig], axis=1) * 32767, -32767, 32767).astype(np.int16)
     with wave.open(str(path), "wb") as wf:
         wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(sr); wf.writeframes(pcm.tobytes())
