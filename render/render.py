@@ -1,4 +1,6 @@
-# 4K Agentic Three.js Video Renderer (No Voice Model / No Video Model)
+# run 2026-12-26T08:00:54.919Z
+# Viral Three.js Shorts Renderer — MINI EV (MH12WJ0021) Physics Explainer
+# Runs on GitHub Actions via Playwright + Headless Chromium + SwiftShader + FFmpeg
 import base64
 import functools
 import http.server
@@ -33,25 +35,31 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
 
-W, H = 3840, 2160
+W, H = 720, 1280
 FPS = 24
-DUR = 28.0
+DUR = 30.0
 NUM_FRAMES = int(FPS * DUR)
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-HTML_NAME = "agent_video_4k.html"
+HTML_NAME = "mini_ev_short.html"
 HTML_PATH = SCRIPT_DIR / HTML_NAME
 OUT_MP4 = Path(os.environ.get("OUTPUT_VIDEO", "video.mp4")).resolve()
 
-SCALE = W / 1920.0  # 2.0 at 4K
-
+# (start, end, badge, headline, caption_words, accent_rgb)
 SCENES = [
-    (0.0, 5.0, "ZERO AI MEDIA MODELS", "Agent-Driven 3D Video", "Pure code, math & Three.js — no voice model, no video model."),
-    (5.0, 11.0, "STEP 01 · CODE AS CINEMA", "The Agent Writes the Scene", "Procedural geometry, PBR materials, studio lighting & camera paths."),
-    (11.0, 17.0, "STEP 02 · VIRTUAL CLOCK", "Deterministic Frame Stepping", "Headless Chromium calls window.renderAt(t) — zero stutter, any hardware."),
-    (17.0, 23.0, "STEP 03 · 4K CI PIPELINE", "GitHub Actions + FFmpeg", "Push 4 KB of code from a 2 GB phone -> render 3840x2160 MP4 in the cloud."),
-    (23.0, 28.0, "RESULT · 3840x2160 MP4", "Code Once. Render Anywhere.", "Three.js + Playwright + FFmpeg — 100% deterministic 4K pipeline."),
+    (0.0, 5.5, "MH12WJ0021", "GREEN PLATE PHYSICS",
+     ["Why", "does", "this", "MINI", "have", "a", "GREEN", "plate?"], (34, 211, 238)),
+    (5.5, 11.5, "X-RAY VIEW", "400V SKATEBOARD",
+     ["No", "engine.", "Just", "a", "400V", "battery", "and", "motor."], (34, 211, 238)),
+    (11.5, 18.0, "TORQUE TEST", "0 RPM = MAX PULL",
+     ["Petrol", "waits", "for", "RPM.", "EV", "hits", "100%", "instantly."], (245, 158, 11)),
+    (18.0, 24.0, "ENERGY LOOP", "REGEN BRAKING",
+     ["Let", "off", "the", "pedal", "and", "the", "wheels", "recharge."], (163, 230, 53)),
+    (24.0, 30.0, "VERDICT", "ZERO TAILPIPE",
+     ["Silent,", "instant,", "and", "green", "plate", "approved."], (163, 230, 53)),
 ]
+
+CUT_TIMES = (5.5, 11.5, 18.0, 24.0)
 
 
 def find_font(size):
@@ -79,35 +87,65 @@ def start_local_server(directory):
     return httpd, port
 
 
-def synth_peaceful_ambient(wav_path):
-    """Pure math stereo ambient pad (no voice model, no external samples)."""
+def synth_audio(wav_path):
+    """Pure math stereo studio score: sunset ambient pad + pulse + whooshes + EV sweep + regen chime."""
     sr = 48000
     n = int(sr * DUR)
     t = np.linspace(0.0, DUR, n, endpoint=False, dtype=np.float64)
 
     chords = [
-        (0.0, 7.0, [130.81, 196.00, 246.94, 293.66]),
-        (7.0, 14.0, [110.00, 164.81, 196.00, 246.94]),
-        (14.0, 21.0, [87.31, 130.81, 164.81, 220.00]),
-        (21.0, 28.0, [98.00, 146.83, 196.00, 246.94]),
+        (0.0, 5.5, [130.81, 196.00, 246.94, 329.63]),
+        (5.5, 11.5, [110.00, 164.81, 196.00, 261.63]),
+        (11.5, 18.0, [98.00, 146.83, 196.00, 246.94]),
+        (18.0, 24.0, [110.00, 164.81, 220.00, 277.18]),
+        (24.0, 30.0, [130.81, 196.00, 246.94, 329.63]),
     ]
 
     left = np.zeros(n, dtype=np.float64)
     right = np.zeros(n, dtype=np.float64)
 
-    for start, end, freqs in chords:
-        fade = 2.0
-        env = np.clip((t - (start - 0.8)) / fade, 0.0, 1.0) * np.clip(((end + 0.8) - t) / fade, 0.0, 1.0)
-        env = env * env * (3.0 - 2.0 * env)
+    # Ambient synth bed
+    for s, e, freqs in chords:
+        env = np.clip((t - (s - 0.5)) / 0.9, 0.0, 1.0) * np.clip(((e + 0.5) - t) / 0.9, 0.0, 1.0)
         for idx, f in enumerate(freqs):
-            detune = 1.0 + (idx - 1.5) * 0.0018
-            sig = np.sin(2.0 * np.pi * f * detune * t) * 0.65 + np.sin(2.0 * np.pi * (f * 2.0) * t) * 0.12
-            pan = 0.35 + 0.3 * (idx / max(1, len(freqs) - 1))
-            left += env * sig * (1.0 - pan) * 0.12
-            right += env * sig * pan * 0.12
+            det = 1.0 + (idx - 1.5) * 0.0022
+            sig = np.sin(2.0 * np.pi * f * det * t) * 0.55 + np.sin(2.0 * np.pi * (f * 2.0) * t) * 0.1
+            pan = 0.3 + 0.4 * (idx / max(1, len(freqs) - 1))
+            left += env * sig * (1.0 - pan) * 0.14
+            right += env * sig * pan * 0.14
 
-    master_env = np.clip(t / 1.5, 0.0, 1.0) * np.clip((DUR - t) / 2.0, 0.0, 1.0)
-    stereo = np.stack([left * master_env, right * master_env], axis=1)
+    # Subtle kinetic bass pulse
+    pulse = np.exp(-((t * 2.0) % 1.0) * 6.5) * np.sin(2.0 * np.pi * 65.4 * t) * 0.16
+    left += pulse
+    right += pulse
+
+    # EV high-tech whine sweep during split-screen (11.5-18.0s)
+    m_ev = (t >= 11.5) & (t < 18.0)
+    lt_ev = np.clip((t - 11.5) / 6.5, 0.0, 1.0)
+    f_ev = 280.0 + lt_ev * 920.0
+    ev_sig = np.sin(2.0 * np.pi * np.cumsum(f_ev / sr)) * 0.07 * m_ev * np.sin(lt_ev * np.pi)
+    left += ev_sig * 0.8
+    right += ev_sig * 1.1
+
+    # Regen chime at 20.3s
+    m_ch = (t >= 20.3) & (t < 22.8)
+    dt_ch = np.maximum(0.0, t - 20.3)
+    chime = (np.sin(2.0 * np.pi * 880.0 * dt_ch) * 0.5 + np.sin(2.0 * np.pi * 1318.5 * dt_ch) * 0.5)
+    chime *= np.exp(-dt_ch * 2.4) * m_ch * 0.14
+    left += chime
+    right += chime
+
+    # Transition whooshes
+    rng = np.random.default_rng(42)
+    noise = rng.standard_normal(n)
+    for ct in CUT_TIMES:
+        env = np.exp(-((t - ct) ** 2) / (2.0 * 0.08 ** 2))
+        w_sig = noise * env * 0.12
+        left += w_sig
+        right += w_sig
+
+    master = np.clip(t / 0.6, 0.0, 1.0) * np.clip((DUR - t) / 1.2, 0.0, 1.0)
+    stereo = np.stack([left * master, right * master], axis=1)
     pcm = np.clip(stereo * 32767.0, -32767, 32767).astype(np.int16)
 
     with wave.open(str(wav_path), "wb") as wf:
@@ -117,64 +155,83 @@ def synth_peaceful_ambient(wav_path):
         wf.writeframes(pcm.tobytes())
 
 
-def draw_hud(im, t, f_badge, f_title, f_sub):
+def draw_hud(im, t, f_badge, f_title, f_cap, f_split):
     d = ImageDraw.Draw(im, "RGBA")
     active = SCENES[-1]
     for sc in SCENES:
         if sc[0] <= t < sc[1]:
             active = sc
             break
-    s, e, badge, title, sub = active
+    s, e, badge, title, words, accent = active
     lt = t - s
-    alpha = int(255 * min(1.0, lt / 0.45) * min(1.0, max(0.0, (e - t) / 0.35)))
-    if alpha <= 5:
-        return
+    dur_sc = max(0.01, e - s)
+    alpha = int(255 * min(1.0, lt / 0.25) * min(1.0, max(0.0, (e - t) / 0.22)))
 
-    margin_x = int(100 * SCALE)
-    base_y = H - int(220 * SCALE)
-
-    d.rectangle([0, H - int(310 * SCALE), W, H], fill=(6, 10, 18, int(alpha * 0.58)))
-
-    bw = d.textlength(badge, font=f_badge)
-    pad_x = int(18 * SCALE)
-    badge_y = base_y - int(72 * SCALE)
-    d.rounded_rectangle(
-        [margin_x, badge_y, margin_x + bw + pad_x * 2, badge_y + int(38 * SCALE)],
-        radius=int(8 * SCALE),
-        fill=(0, 200, 255, int(alpha * 0.9)),
-    )
-    d.text((margin_x + pad_x, badge_y + int(19 * SCALE)), badge, font=f_badge, fill=(8, 12, 20, alpha), anchor="lm")
-    d.text((margin_x, base_y), title, font=f_title, fill=(244, 248, 255, alpha), anchor="lt")
-    d.text((margin_x, base_y + int(70 * SCALE)), sub, font=f_sub, fill=(185, 208, 235, alpha), anchor="lt")
-
-    tag = "4K · 3840x2160 · THREE.JS"
-    tw = d.textlength(tag, font=f_badge)
-    d.text((W - margin_x - tw, int(52 * SCALE)), tag, font=f_badge, fill=(140, 210, 245, 200), anchor="lt")
-
-    bar_w = W - margin_x * 2
-    bar_y = H - int(42 * SCALE)
-    d.rounded_rectangle([margin_x, bar_y, margin_x + bar_w, bar_y + int(6 * SCALE)], radius=3, fill=(40, 56, 80, 160))
+    # Top progress bar
+    d.rectangle([0, 0, W, 10], fill=(15, 23, 42, 180))
     prog = min(1.0, max(0.0, t / DUR))
-    d.rounded_rectangle([margin_x, bar_y, margin_x + int(bar_w * prog), bar_y + int(6 * SCALE)], radius=3, fill=(0, 216, 255, 230))
+    d.rectangle([0, 0, int(W * prog), 10], fill=(*accent, 255))
+
+    # Top safe badge & headline
+    bw = d.textlength(badge, font=f_badge)
+    px = 20
+    bx = (W - (bw + px * 2)) / 2
+    by = 62
+    d.rounded_rectangle([bx, by, bx + bw + px * 2, by + 40], radius=10, fill=(*accent, int(alpha * 0.94)))
+    d.text((W / 2, by + 20), badge, font=f_badge, fill=(10, 14, 22, alpha), anchor="mm")
+    d.text((W / 2 + 2, by + 76 + 2), title, font=f_title, fill=(0, 0, 0, int(alpha * 0.65)), anchor="mm")
+    d.text((W / 2, by + 76), title, font=f_title, fill=(248, 250, 252, alpha), anchor="mm")
+
+    # Split-screen divider labels in Scene 3
+    if 11.5 <= t < 18.0:
+        d.rectangle([0, H // 2 - 4, W, H // 2 + 4], fill=(15, 23, 42, 235))
+        d.rounded_rectangle([24, 196, 260, 238], radius=8, fill=(245, 158, 11, 225))
+        d.text((142, 217), "PETROL: LAGS RPM", font=f_split, fill=(10, 14, 22, 255), anchor="mm")
+        d.rounded_rectangle([24, H // 2 + 22, 286, H // 2 + 64], radius=8, fill=(34, 211, 238, 225))
+        d.text((155, H // 2 + 43), "EV: INSTANT 100%", font=f_split, fill=(10, 14, 22, 255), anchor="mm")
+
+    # Word-synced kinetic captions in lower safe zone (y = 0.74 * H, bottom 18% completely clear)
+    n_words = len(words)
+    w_idx = min(n_words - 1, int((lt / dur_sc) * n_words))
+    lines = [words[:4], words[4:]] if n_words > 5 else [words]
+    base_y = int(H * 0.735)
+    space_w = d.textlength(" ", font=f_cap)
+
+    flat_i = 0
+    for li, line in enumerate(lines):
+        total_w = sum(d.textlength(w, font=f_cap) for w in line) + space_w * (len(line) - 1)
+        x = (W - total_w) / 2
+        y = base_y + li * 58
+        for w in line:
+            ww = d.textlength(w, font=f_cap)
+            if flat_i == w_idx:
+                d.rounded_rectangle([x - 10, y - 28, x + ww + 10, y + 28], radius=10, fill=(*accent, int(alpha * 0.96)))
+                d.text((x + ww / 2, y), w, font=f_cap, fill=(10, 14, 22, alpha), anchor="mm")
+            else:
+                d.text((x + ww / 2 + 2, y + 2), w, font=f_cap, fill=(0, 0, 0, int(alpha * 0.75)), anchor="mm")
+                d.text((x + ww / 2, y), w, font=f_cap, fill=(248, 250, 252, alpha), anchor="mm")
+            x += ww + space_w
+            flat_i += 1
 
 
 def main():
     if not HTML_PATH.exists():
         raise FileNotFoundError(f"Missing scene file: {HTML_PATH}")
 
-    f_badge = find_font(int(20 * SCALE))
-    f_title = find_font(int(54 * SCALE))
-    f_sub = find_font(int(28 * SCALE))
+    f_badge = find_font(22)
+    f_title = find_font(40)
+    f_cap = find_font(38)
+    f_split = find_font(19)
 
-    audio_path = SCRIPT_DIR / "ambient_pad.wav"
-    print("[AUDIO] Synthesizing stereo ambient pad...", flush=True)
-    synth_peaceful_ambient(audio_path)
+    audio_path = SCRIPT_DIR / "audio.wav"
+    print("[AUDIO] Synthesizing stereo soundtrack + SFX...", flush=True)
+    synth_audio(audio_path)
 
-    silent_mp4 = SCRIPT_DIR / "silent_4k.mp4"
+    silent_mp4 = SCRIPT_DIR / "silent.mp4"
     enc = subprocess.Popen([
         "ffmpeg", "-y", "-loglevel", "error",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
         str(silent_mp4),
     ], stdin=subprocess.PIPE)
 
@@ -212,15 +269,16 @@ def main():
                 if im.size != (W, H):
                     im = im.resize((W, H), Image.LANCZOS)
 
-                for ct in (5.0, 11.0, 17.0, 23.0):
+                # Fast cyan/white flash transition on scene cuts
+                for ct in CUT_TIMES:
                     dist = abs(t - ct)
                     if dist < 0.14:
-                        alpha = (1.0 - dist / 0.14) * 0.35
-                        im = Image.blend(im, Image.new("RGB", (W, H), (200, 238, 255)), alpha)
+                        alpha = (1.0 - dist / 0.14) * 0.42
+                        im = Image.blend(im, Image.new("RGB", (W, H), (200, 245, 255)), alpha)
 
-                draw_hud(im, t, f_badge, f_title, f_sub)
+                draw_hud(im, t, f_badge, f_title, f_cap, f_split)
                 enc.stdin.write(im.tobytes())
-                if i % 48 == 0:
+                if i % 72 == 0:
                     print(f"[FRAME] {i}/{NUM_FRAMES} ({t:.1f}s) elapsed={time.time()-t0:.1f}s", flush=True)
 
             browser.close()
@@ -239,7 +297,7 @@ def main():
         "-i", str(silent_mp4),
         "-i", str(audio_path),
         "-map", "0:v", "-map", "1:a",
-        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+        "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
         "-shortest", "-movflags", "+faststart",
         str(OUT_MP4),
     ], check=True)
