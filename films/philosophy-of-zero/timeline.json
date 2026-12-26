@@ -1,0 +1,247 @@
+{
+  "voice": "en-US-AndrewNeural",
+  "rate": "-6%",
+  "totalDuration": 48.75,
+  "fps": 30,
+  "segments": [
+    {
+      "id": "z01_hook",
+      "top": "before everything",
+      "big": "ZERO",
+      "text": "Before there was one, before there was anything\u2026 there was zero.",
+      "tStart": 0.55,
+      "tEnd": 4.678,
+      "duration": 4.128,
+      "sceneStart": 0.0,
+      "sceneEnd": 4.953
+    },
+    {
+      "id": "z02_center",
+      "top": "neither plus nor minus",
+      "big": "BALANCE",
+      "text": "It is the only number that refuses to pick a side. Neither positive, nor negative. Just center.",
+      "tStart": 5.228,
+      "tEnd": 11.9,
+      "duration": 6.672,
+      "sceneStart": 4.953,
+      "sceneEnd": 12.175
+    },
+    {
+      "id": "z03_history",
+      "top": "india \u00b7 628 ce",
+      "big": "A RULE",
+      "text": "In six twenty-eight, Brahmagupta gave nothingness rules in India. And math changed forever.",
+      "tStart": 12.45,
+      "tEnd": 18.642,
+      "duration": 6.192,
+      "sceneStart": 12.175,
+      "sceneEnd": 18.917
+    },
+    {
+      "id": "z04_place",
+      "top": "alone it is empty",
+      "big": "MULTIPLY",
+      "text": "Alone, zero looks empty. Stand it behind a one\u2026 and nothing turns one into ten, a hundred, a thousand.",
+      "tStart": 19.192,
+      "tEnd": 26.968,
+      "duration": 7.776,
+      "sceneStart": 18.917,
+      "sceneEnd": 27.243
+    },
+    {
+      "id": "z05_erase",
+      "top": "times zero equals",
+      "big": "CALM",
+      "text": "Multiply your biggest fear, your loudest mistake, or an entire empire by zero\u2026 and it returns to quiet.",
+      "tStart": 27.518,
+      "tEnd": 34.958,
+      "duration": 7.44,
+      "sceneStart": 27.243,
+      "sceneEnd": 35.233
+    },
+    {
+      "id": "z06_divide",
+      "top": "divide by nothing",
+      "big": "INFINITE",
+      "text": "Try to divide by zero, and even the laws of math break. Nothing refuses to be forced.",
+      "tStart": 35.508,
+      "tEnd": 41.532,
+      "duration": 6.024,
+      "sceneStart": 35.233,
+      "sceneEnd": 41.807
+    },
+    {
+      "id": "z07_loop",
+      "top": "not empty \u2014 just space to",
+      "big": "BEGIN",
+      "text": "Maybe zero is not empty at all. Maybe it is simply room\u2026 waiting for you to begin.",
+      "tStart": 42.082,
+      "tEnd": 47.65,
+      "duration": 5.568,
+      "sceneStart": 41.807,
+      "sceneEnd": 48.75
+    }
+  ],
+  "captions": [
+    {
+      "tStart": 0.55,
+      "tEnd": 1.947,
+      "text": "Before there was one,"
+    },
+    {
+      "tStart": 1.947,
+      "tEnd": 3.662,
+      "text": "before there was anything\u2026"
+    },
+    {
+      "tStart": 3.662,
+      "tEnd": 4.678,
+      "text": "there was zero."
+    },
+    {
+      "tStart": 5.228,
+      "tEnd": 6.271,
+      "text": "It is the only"
+    },
+    {
+      "tStart": 6.271,
+      "tEnd": 7.869,
+      "text": "number that refuses to"
+    },
+    {
+      "tStart": 7.869,
+      "tEnd": 9.329,
+      "text": "pick a side. Neither"
+    },
+    {
+      "tStart": 9.329,
+      "tEnd": 11.344,
+      "text": "positive, nor negative. Just"
+    },
+    {
+      "tStart": 11.344,
+      "tEnd": 11.9,
+      "text": "center."
+    },
+    {
+      "tStart": 12.45,
+      "tEnd": 14.671,
+      "text": "In six twenty-eight, Brahmagupta"
+    },
+    {
+      "tStart": 14.671,
+      "tEnd": 16.421,
+      "text": "gave nothingness rules in"
+    },
+    {
+      "tStart": 16.421,
+      "tEnd": 18.036,
+      "text": "India. And math changed"
+    },
+    {
+      "tStart": 18.036,
+      "tEnd": 18.642,
+      "text": "forever."
+    },
+    {
+      "tStart": 19.192,
+      "tEnd": 21.079,
+      "text": "Alone, zero looks empty."
+    },
+    {
+      "tStart": 21.079,
+      "tEnd": 22.438,
+      "text": "Stand it behind a"
+    },
+    {
+      "tStart": 22.438,
+      "tEnd": 24.175,
+      "text": "one\u2026 and nothing turns"
+    },
+    {
+      "tStart": 24.175,
+      "tEnd": 25.383,
+      "text": "one into ten, a"
+    },
+    {
+      "tStart": 25.383,
+      "tEnd": 26.968,
+      "text": "hundred, a thousand."
+    },
+    {
+      "tStart": 27.518,
+      "tEnd": 29.521,
+      "text": "Multiply your biggest fear,"
+    },
+    {
+      "tStart": 29.521,
+      "tEnd": 31.31,
+      "text": "your loudest mistake, or"
+    },
+    {
+      "tStart": 31.31,
+      "tEnd": 32.74,
+      "text": "an entire empire by"
+    },
+    {
+      "tStart": 32.74,
+      "tEnd": 34.243,
+      "text": "zero\u2026 and it returns"
+    },
+    {
+      "tStart": 34.243,
+      "tEnd": 34.958,
+      "text": "to quiet."
+    },
+    {
+      "tStart": 35.508,
+      "tEnd": 36.699,
+      "text": "Try to divide by"
+    },
+    {
+      "tStart": 36.699,
+      "tEnd": 38.03,
+      "text": "zero, and even the"
+    },
+    {
+      "tStart": 38.03,
+      "tEnd": 39.431,
+      "text": "laws of math break."
+    },
+    {
+      "tStart": 39.431,
+      "tEnd": 40.972,
+      "text": "Nothing refuses to be"
+    },
+    {
+      "tStart": 40.972,
+      "tEnd": 41.532,
+      "text": "forced."
+    },
+    {
+      "tStart": 42.082,
+      "tEnd": 43.29,
+      "text": "Maybe zero is not"
+    },
+    {
+      "tStart": 43.29,
+      "tEnd": 44.631,
+      "text": "empty at all. Maybe"
+    },
+    {
+      "tStart": 44.631,
+      "tEnd": 45.906,
+      "text": "it is simply room\u2026"
+    },
+    {
+      "tStart": 45.906,
+      "tEnd": 47.18,
+      "text": "waiting for you to"
+    },
+    {
+      "tStart": 47.18,
+      "tEnd": 47.65,
+      "text": "begin."
+    }
+  ]
+}

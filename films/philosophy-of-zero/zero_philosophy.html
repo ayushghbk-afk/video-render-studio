@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>The Philosophy of Zero</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #07090f; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from "three";
+
+const params = new URLSearchParams(location.search);
+const W = parseInt(params.get("w") || "1080", 10);
+const H = parseInt(params.get("h") || "1920", 10);
+const FPS = 30;
+const DUR = 48.75;
+
+window.__STUDIO_META__ = { width: W, height: H, fps: FPS, durationSec: DUR, title: "The Philosophy of Zero" };
+window.__READY__ = false;
+
+const T = {
+  z1: [0.00, 4.95],
+  z2: [4.95, 12.18],
+  z3: [12.18, 18.92],
+  z4: [18.92, 27.24],
+  z5: [27.24, 35.23],
+  z6: [35.23, 41.81],
+  z7: [41.81, 48.75],
+};
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => { const x = clamp(t); return x * x * (3 - 2 * x); };
+const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t), 3);
+const easeOutBack = (t) => { const x = clamp(t); const c1 = 1.70158; return 1 + (c1 + 1) * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const range = (t, a, b) => clamp((t - a) / Math.max(0.001, b - a));
+const vFovFromHFov = (hDeg, aspect) => (2 * Math.atan(Math.tan((hDeg * Math.PI) / 360) / aspect) * 180) / Math.PI;
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.domElement.style.width = W + "px";
+renderer.domElement.style.height = H + "px";
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#070a12");
+scene.fog = new THREE.FogExp2("#070a12", 0.032);
+
+const camera = new THREE.PerspectiveCamera(vFovFromHFov(38, W / H), W / H, 0.1, 160);
+
+// Minimal museum lighting (dramatic warm ivory + subtle gold + cool rim)
+const keyLight = new THREE.DirectionalLight("#fff6e5", 2.4);
+keyLight.position.set(4, 7, 8);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight("#f5c451", 1.8);
+rimLight.position.set(-6, -3, -5);
+scene.add(rimLight);
+const hemi = new THREE.HemisphereLight("#c7d8f0", "#111622", 0.65);
+scene.add(hemi);
+
+function makeGlyphTex(text, fg = "#f8fafc", sub = "", border = null, w = 512, h = 256, bg = "rgba(10,14,24,0.88)") {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, w, h);
+  if (bg) {
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+  }
+  if (border) {
+    ctx.strokeStyle = border; ctx.lineWidth = 6;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
+  }
+  ctx.fillStyle = fg;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = `800 ${Math.round(h * (sub ? 0.34 : 0.56))}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(text, w / 2, sub ? h * 0.40 : h * 0.52);
+  if (sub) {
+    ctx.fillStyle = "#d4af37";
+    ctx.font = `600 ${Math.round(h * 0.16)}px system-ui, sans-serif`;
+    ctx.fillText(sub, w / 2, h * 0.74);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Quiet ambient floating gold/ivory dust motes (pure function of t)
+const dustCount = 260;
+const dustGeo = new THREE.BufferGeometry();
+const dustBase = new Float32Array(dustCount * 3);
+const dustPos = new Float32Array(dustCount * 3);
+const rng = mulberry32(628);
+for (let i = 0; i < dustCount; i++) {
+  dustBase[i * 3] = (rng() - 0.5) * 14;
+  dustBase[i * 3 + 1] = (rng() - 0.5) * 20;
+  dustBase[i * 3 + 2] = -2 - rng() * 24;
+}
+dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+const dustMat = new THREE.PointsMaterial({ color: "#e8d5a3", size: 0.065, transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false });
+const dustPts = new THREE.Points(dustGeo, dustMat);
+scene.add(dustPts);
+
+// Subtle horizon hairline floor plane
+const floorRing = new THREE.Mesh(
+  new THREE.RingGeometry(2.6, 2.63, 96),
+  new THREE.MeshBasicMaterial({ color: "#334155", side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+);
+floorRing.rotation.x = Math.PI / 2;
+floorRing.position.y = -2.35;
+scene.add(floorRing);
+
+// HERO: Sculptural Glowing Dot + Zero Torus + Delicate Gold Orbital Rings
+const heroGroup = new THREE.Group();
+scene.add(heroGroup);
+
+const centerDot = new THREE.Mesh(
+  new THREE.SphereGeometry(0.18, 28, 28),
+  new THREE.MeshBasicMaterial({ color: "#fffaf0" })
+);
+heroGroup.add(centerDot);
+
+const dotHalo = new THREE.Mesh(
+  new THREE.RingGeometry(0.24, 0.34, 48),
+  new THREE.MeshBasicMaterial({ color: "#f5c451", side: THREE.DoubleSide, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false })
+);
+heroGroup.add(dotHalo);
+
+// Iconic luminous ivory ring "0" (stretched gracefully slightly taller like a classic numeral 0!)
+const zeroRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1.08, 0.14, 32, 96),
+  new THREE.MeshStandardMaterial({ color: "#f8f4ec", roughness: 0.28, metalness: 0.18, emissive: "#fff3d6", emissiveIntensity: 0.38 })
+);
+zeroRing.scale.set(0.84, 1.15, 1.0);
+heroGroup.add(zeroRing);
+
+// Delicate outer golden orbital hairlines
+const orbitA = new THREE.Mesh(
+  new THREE.TorusGeometry(1.75, 0.018, 12, 96),
+  new THREE.MeshBasicMaterial({ color: "#f5c451", transparent: true, opacity: 0.72 })
+);
+const orbitB = new THREE.Mesh(
+  new THREE.TorusGeometry(2.15, 0.012, 12, 96),
+  new THREE.MeshBasicMaterial({ color: "#94a3b8", transparent: true, opacity: 0.45 })
+);
+heroGroup.add(orbitA, orbitB);
+
+// ACT II (z02): Negative (-3..-1) & Positive (+1..+3) balanced orbs
+const balanceGroup = new THREE.Group();
+scene.add(balanceGroup);
+const negNodes = [], posNodes = [];
+["-3", "-2", "-1"].forEach((lbl, i) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), new THREE.MeshBasicMaterial({ map: makeGlyphTex(lbl, "#93c5fd", "", "#38bdf8", 256, 256, "rgba(12,24,42,0.85)"), transparent: true }));
+  balanceGroup.add(m); negNodes.push({ mesh: m, idx: i });
+});
+["+1", "+2", "+3"].forEach((lbl, i) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.75), new THREE.MeshBasicMaterial({ map: makeGlyphTex(lbl, "#fde68a", "", "#f5c451", 256, 256, "rgba(38,28,12,0.85)"), transparent: true }));
+  balanceGroup.add(m); posNodes.push({ mesh: m, idx: i });
+});
+
+// ACT III (z03): Brahmagupta 628 CE · India golden rule tablets
+const histGroup = new THREE.Group();
+scene.add(histGroup);
+const histCard = new THREE.Mesh(
+  new THREE.PlaneGeometry(3.2, 1.15),
+  new THREE.MeshBasicMaterial({ map: makeGlyphTex("628 CE · INDIA", "#fef3c7", "BRAHMAGUPTA", "#f5c451", 640, 230, "rgba(18,16,12,0.92)"), transparent: true })
+);
+histCard.position.set(0, 1.55, 0.4);
+histGroup.add(histCard);
+
+const rule1 = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.65, 0.72),
+  new THREE.MeshBasicMaterial({ map: makeGlyphTex("a − a = 0", "#f8fafc", "", "#94a3b8", 400, 170, "rgba(12,18,30,0.9)"), transparent: true })
+);
+rule1.position.set(-1.1, -1.55, 0.5);
+const rule2 = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.65, 0.72),
+  new THREE.MeshBasicMaterial({ map: makeGlyphTex("a × 0 = 0", "#fde68a", "", "#f5c451", 400, 170, "rgba(28,22,12,0.9)"), transparent: true })
+);
+rule2.position.set(1.1, -1.55, 0.5);
+histGroup.add(rule1, rule2);
+
+// ACT IV (z04): Place Value — "1" -> "10" -> "100" -> "1000"
+const placeGroup = new THREE.Group();
+scene.add(placeGroup);
+const placeOne = new THREE.Mesh(
+  new THREE.BoxGeometry(0.32, 1.85, 0.28),
+  new THREE.MeshStandardMaterial({ color: "#f5c451", roughness: 0.28, metalness: 0.35, emissive: "#b45309", emissiveIntensity: 0.35 })
+);
+placeGroup.add(placeOne);
+const placeZeros = [];
+for (let i = 0; i < 3; i++) {
+  const rz = new THREE.Mesh(
+    new THREE.TorusGeometry(0.46, 0.095, 20, 48),
+    new THREE.MeshStandardMaterial({ color: "#f8f4ec", roughness: 0.3, emissive: "#fff3d6", emissiveIntensity: 0.32 })
+  );
+  rz.scale.set(0.76, 1.15, 1.0);
+  placeGroup.add(rz);
+  placeZeros.push(rz);
+}
+const placeCounter = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.6, 0.85),
+  new THREE.MeshBasicMaterial({ map: makeGlyphTex("1,000", "#fde68a", "×10 EACH ZERO", "#f5c451", 512, 170, "rgba(10,14,24,0.88)"), transparent: true })
+);
+placeCounter.position.set(0, -1.65, 0.3);
+placeGroup.add(placeCounter);
+
+// ACT V (z05): Heavy blocks dissolve into calm gold motes upon hitting 0
+const eraseGroup = new THREE.Group();
+scene.add(eraseGroup);
+const blockLabels = ["FEAR", "DOUBT", "EGO", "999"];
+const blocks = blockLabels.map((lbl, i) => {
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.55, 0.72),
+    new THREE.MeshBasicMaterial({ map: makeGlyphTex(lbl, "#fca5a5", "", "#ef4444", 360, 168, "rgba(38,12,18,0.9)"), transparent: true })
+  );
+  eraseGroup.add(m);
+  return { mesh: m, idx: i };
+});
+// Radial dissolve particles
+const burstCount = 96;
+const burstGeo = new THREE.BufferGeometry();
+const burstPos = new Float32Array(burstCount * 3);
+const burstVel = [];
+const rngB = mulberry32(999);
+for (let i = 0; i < burstCount; i++) {
+  const a = (i / burstCount) * Math.PI * 2 + rngB() * 0.2;
+  const spd = 1.2 + rngB() * 2.8;
+  burstVel.push([Math.cos(a) * spd, Math.sin(a) * spd, (rngB() - 0.5) * 1.4]);
+}
+burstGeo.setAttribute("position", new THREE.BufferAttribute(burstPos, 3));
+const burstPts = new THREE.Points(burstGeo, new THREE.PointsMaterial({ color: "#fde68a", size: 0.095, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }));
+eraseGroup.add(burstPts);
+
+// ACT VI (z06): Infinite tunnel of nested luminous "0" rings
+const tunnelGroup = new THREE.Group();
+scene.add(tunnelGroup);
+const tunnelRings = [];
+for (let i = 0; i < 20; i++) {
+  const col = i % 3 === 0 ? "#f5c451" : "#f8f4ec";
+  const tr = new THREE.Mesh(
+    new THREE.TorusGeometry(1.3 + i * 0.08, 0.045, 14, 72),
+    new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.75 })
+  );
+  tr.position.z = -i * 2.3;
+  tr.scale.set(0.84, 1.15, 1.0);
+  tunnelGroup.add(tr);
+  tunnelRings.push(tr);
+}
+
+// Reset camera helper
+function setCam(px, py, pz, tx = 0, ty = 0, tz = 0, hFov = 38) {
+  camera.fov = vFovFromHFov(hFov, W / H);
+  camera.updateProjectionMatrix();
+  camera.position.set(px, py, pz);
+  camera.lookAt(tx, ty, tz);
+}
+
+window.renderAt = function (tRaw) {
+  const t = clamp(tRaw, 0, DUR);
+
+  // Animate ambient dust motes
+  const dAttr = dustGeo.attributes.position;
+  for (let i = 0; i < dustCount; i++) {
+    dAttr.array[i * 3] = dustBase[i * 3] + Math.sin(t * 0.35 + i) * 0.18;
+    dAttr.array[i * 3 + 1] = ((dustBase[i * 3 + 1] + t * 0.22 + 10) % 20) - 10;
+    dAttr.array[i * 3 + 2] = dustBase[i * 3 + 2];
+  }
+  dAttr.needsUpdate = true;
+
+  // Hide act groups by default
+  balanceGroup.visible = false;
+  histGroup.visible = false;
+  placeGroup.visible = false;
+  eraseGroup.visible = false;
+  tunnelGroup.visible = false;
+  heroGroup.visible = true;
+  floorRing.visible = true;
+
+  const driftX = Math.sin(t * 0.55) * 0.16;
+  const driftY = Math.cos(t * 0.42) * 0.10;
+
+  // Subtle orbital rotation
+  orbitA.rotation.x = Math.PI * 0.38 + t * 0.35;
+  orbitA.rotation.y = t * 0.28;
+  orbitB.rotation.x = -Math.PI * 0.32 + t * 0.2;
+  orbitB.rotation.z = -t * 0.18;
+
+  // -------- ACT I: HOOK (0.00 -> 4.95s) --------
+  if (t < T.z2[0]) {
+    const p = range(t, T.z1[0], T.z1[1]);
+    const expand = easeOutCubic(range(t, 1.3, 4.4));
+    centerDot.visible = true;
+    centerDot.scale.setScalar(lerp(1.4, 0.28, expand) + Math.sin(t * 3.0) * 0.06);
+    dotHalo.scale.setScalar(1.0 + expand * 1.4 + Math.sin(t * 2.5) * 0.12);
+    dotHalo.material.opacity = lerp(0.85, 0.25, expand);
+    zeroRing.scale.set(0.84 * Math.max(0.01, expand), 1.15 * Math.max(0.01, expand), 1.0);
+    zeroRing.rotation.y = Math.sin(t * 0.6) * 0.2;
+    orbitA.scale.setScalar(Math.max(0.01, expand));
+    orbitB.scale.setScalar(Math.max(0.01, expand));
+    setCam(driftX, 0.18 + driftY, 7.2 - p * 0.7, 0, 0.15, 0, 38);
+  }
+  // -------- ACT II: BALANCE (-3..0..+3) (4.95 -> 12.18s) --------
+  else if (t < T.z3[0]) {
+    const lt = t - T.z2[0];
+    balanceGroup.visible = true;
+    centerDot.visible = false;
+    dotHalo.scale.setScalar(1.0); dotHalo.material.opacity = 0.22;
+    zeroRing.scale.set(0.84, 1.15, 1.0);
+    zeroRing.rotation.y = Math.sin(lt * 0.9) * 0.18;
+    orbitA.scale.setScalar(1); orbitB.scale.setScalar(1);
+    const rev = easeOutBack(range(lt, 0.3, 1.5));
+    negNodes.forEach((n) => {
+      n.mesh.position.set((-1.55 - (2 - n.idx) * 0.92) * rev, Math.sin(lt * 1.6 + n.idx) * 0.16, 0.25 - (2 - n.idx) * 0.3);
+      n.mesh.scale.setScalar(Math.max(0.01, rev * (0.72 + n.idx * 0.1)));
+    });
+    posNodes.forEach((n) => {
+      n.mesh.position.set((1.55 + n.idx * 0.92) * rev, Math.sin(lt * 1.6 + n.idx + 1.5) * 0.16, 0.25 - n.idx * 0.3);
+      n.mesh.scale.setScalar(Math.max(0.01, rev * (0.72 + (2 - n.idx) * 0.1)));
+    });
+    setCam(driftX * 1.2, 0.3 + driftY, 8.8 - range(lt, 0, 7) * 0.5, 0, 0.0, 0, 44);
+  }
+  // -------- ACT III: 628 CE INDIA · BRAHMAGUPTA (12.18 -> 18.92s) --------
+  else if (t < T.z4[0]) {
+    const lt = t - T.z3[0];
+    histGroup.visible = true;
+    centerDot.visible = false;
+    zeroRing.scale.set(0.76, 1.04, 1.0);
+    zeroRing.rotation.y = lt * 0.55;
+    orbitA.scale.setScalar(1.22); orbitB.scale.setScalar(1.28);
+    const cPop = easeOutBack(range(lt, 0.25, 1.0));
+    const rPop = easeOutBack(range(lt, 1.6, 2.3));
+    histCard.scale.setScalar(Math.max(0.001, cPop));
+    rule1.scale.setScalar(Math.max(0.001, rPop));
+    rule2.scale.setScalar(Math.max(0.001, rPop));
+    setCam(driftX, 0.25 + driftY, 8.1, 0, 0.05, 0, 42);
+  }
+  // -------- ACT IV: PLACE VALUE (1 -> 10 -> 100 -> 1000) (18.92 -> 27.24s) --------
+  else if (t < T.z5[0]) {
+    const lt = t - T.z4[0];
+    heroGroup.visible = false;
+    placeGroup.visible = true;
+    const zCount = (lt > 2.6 ? 1 : 0) + (lt > 4.0 ? 1 : 0) + (lt > 5.2 ? 1 : 0);
+    const totalW = 0.65 + zCount * 0.96;
+    const startX = -totalW / 2 + 0.25;
+    placeOne.position.set(startX, Math.sin(lt * 1.4) * 0.06, 0);
+    placeOne.scale.y = 0.85 + zCount * 0.16;
+    placeZeros.forEach((rz, idx) => {
+      const spawn = [2.6, 4.0, 5.2][idx];
+      const pop = easeOutBack(range(lt, spawn, spawn + 0.55));
+      rz.visible = pop > 0.01;
+      rz.scale.set(0.76 * pop, 1.15 * pop, pop);
+      rz.position.set(startX + 0.85 + idx * 0.96, Math.sin(lt * 1.4 + idx) * 0.06, 0);
+      rz.rotation.y = Math.sin(lt * 1.5 + idx) * 0.22;
+    });
+    const lblPop = easeOutBack(range(lt, 5.2, 5.8));
+    placeCounter.visible = lblPop > 0.01;
+    placeCounter.scale.setScalar(Math.max(0.001, lblPop));
+    setCam(driftX, 0.2 + driftY, 7.6 + zCount * 0.55, 0, -0.05, 0, 44);
+  }
+  // -------- ACT V: MULTIPLY BY ZERO -> DISSOLVE TO CALM (27.24 -> 35.23s) --------
+  else if (t < T.z6[0]) {
+    const lt = t - T.z5[0];
+    eraseGroup.visible = true;
+    centerDot.visible = true;
+    centerDot.scale.setScalar(0.32);
+    zeroRing.scale.set(0.84, 1.15, 1.0);
+    zeroRing.rotation.y = lt * 0.35;
+    const hitT = 3.2;
+    blocks.forEach((b) => {
+      const ang = (b.idx / blocks.length) * Math.PI * 2 + 0.4;
+      const startD = 3.4;
+      const p = smooth(range(lt, 0.4 + b.idx * 0.25, hitT));
+      const d = lerp(startD, 0.0, p);
+      b.mesh.visible = lt < hitT + 0.05;
+      b.mesh.position.set(Math.cos(ang) * d, Math.sin(ang) * d * 0.85, 0.35);
+      b.mesh.scale.setScalar(Math.max(0.01, 1.0 - Math.pow(p, 3) * 0.92));
+      b.mesh.material.opacity = 1 - Math.pow(p, 4);
+    });
+    // Calm radial golden dust dissolve after impact!
+    const dt = lt - hitT;
+    if (dt > 0) {
+      burstPts.visible = true;
+      const bp = burstGeo.attributes.position;
+      for (let i = 0; i < burstCount; i++) {
+        bp.array[i * 3] = burstVel[i][0] * dt * 0.85;
+        bp.array[i * 3 + 1] = burstVel[i][1] * dt * 0.85;
+        bp.array[i * 3 + 2] = burstVel[i][2] * dt * 0.6;
+      }
+      bp.needsUpdate = true;
+      burstPts.material.opacity = Math.max(0, 1 - dt / 3.8) * 0.9;
+      zeroRing.material.emissiveIntensity = 0.38 + Math.exp(-dt * 2.5) * 0.95;
+    } else {
+      burstPts.visible = false;
+      zeroRing.material.emissiveIntensity = 0.38;
+    }
+    setCam(driftX, 0.15 + driftY, 7.6, 0, 0.05, 0, 42);
+  }
+  // -------- ACT VI: DIVIDE BY ZERO — INFINITE TUNNEL (35.23 -> 41.81s) --------
+  else if (t < T.z7[0]) {
+    const lt = t - T.z6[0];
+    heroGroup.visible = false;
+    floorRing.visible = false;
+    tunnelGroup.visible = true;
+    const speed = 3.2;
+    tunnelRings.forEach((tr, i) => {
+      const z = ((-i * 2.3 + lt * speed) % (20 * 2.3));
+      const finalZ = z > 4.0 ? z - 20 * 2.3 : z;
+      tr.position.z = finalZ;
+      tr.rotation.z = lt * 0.25 * (i % 2 ? 1 : -1) + i * 0.18;
+      tr.material.opacity = clamp((finalZ + 38) / 36, 0.08, 0.88);
+    });
+    setCam(Math.sin(lt * 0.8) * 0.22, Math.cos(lt * 0.6) * 0.18, 4.8, 0, 0, -20, 52);
+  }
+  // -------- ACT VII: RETURN TO DOT & SEAMLESS LOOP (41.81 -> 48.75s) --------
+  else {
+    const lt = t - T.z7[0];
+    const collapse = easeOutCubic(range(lt, 2.2, 6.2));
+    centerDot.visible = true;
+    centerDot.scale.setScalar(lerp(0.35, 1.4, collapse) + Math.sin(t * 3.0) * 0.05);
+    dotHalo.scale.setScalar(lerp(2.2, 1.0, collapse) + Math.sin(t * 2.5) * 0.08);
+    dotHalo.material.opacity = lerp(0.28, 0.85, collapse);
+    const rs = lerp(1.0, 0.14, collapse);
+    zeroRing.scale.set(0.84 * rs, 1.15 * rs, rs);
+    zeroRing.material.emissiveIntensity = 0.42;
+    orbitA.scale.setScalar(lerp(1.0, 0.12, collapse));
+    orbitB.scale.setScalar(lerp(1.0, 0.10, collapse));
+    setCam(driftX, 0.18 + driftY, lerp(6.6, 7.2, collapse), 0, 0.15, 0, 38);
+  }
+
+  renderer.render(scene, camera);
+};
+
+window.renderAt(0);
+window.__READY__ = true;
+</script>
+</body>
+</html>

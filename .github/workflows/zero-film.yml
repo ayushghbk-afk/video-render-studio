@@ -1,0 +1,60 @@
+name: zero-film-render
+on:
+  push:
+    branches:
+      - film/philosophy-of-zero
+    paths:
+      - films/philosophy-of-zero/**
+      - .github/workflows/zero-film.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: zero-film-render
+jobs:
+  render-and-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        id: pw-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-v1
+      - name: Install FFmpeg and Python deps
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install --quiet pillow numpy playwright
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+            playwright install --with-deps chromium
+          else
+            playwright install-deps chromium
+          fi
+      - name: Render 1080x1920@30fps Three.js MP4
+        run: python3 films/philosophy-of-zero/render_zero.py
+        env:
+          RENDER_W: "1080"
+          RENDER_H: "1920"
+          RENDER_FPS: "30"
+          OUTPUT_VIDEO: "out/philosophy-of-zero.mp4"
+      - name: Run zero-OpenCV QA Gate
+        run: |
+          cp films/philosophy-of-zero/audio/captions.srt out/captions.srt
+          python3 films/philosophy-of-zero/qa_video_check.py out/philosophy-of-zero.mp4 \
+            --expect-width 1080 --expect-height 1920 --expect-fps 30 \
+            --min-dur 46.0 --max-dur 52.0 --require-audio \
+            --json-out out/qa-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: philosophy-of-zero-mp4
+          path: |
+            out/philosophy-of-zero.mp4
+            out/cover.png
+            out/captions.srt
+            out/qa-report.json
+            out/previews/
+          compression-level: 0
+          retention-days: 14
