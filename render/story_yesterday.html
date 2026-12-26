@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #0b1220; width: 720px; height: 1280px; }
+  canvas { display: block; width: 720px; height: 1280px; }
+</style>
+</head>
+<body>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const W = 720, H = 1280;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H, false); renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1220);
+scene.fog = new THREE.FogExp2(0x0b1220, 0.032);
+const cam = new THREE.PerspectiveCamera(44, W / H, 0.1, 100);
+
+const inkMat = new THREE.LineBasicMaterial({ color: 0x10141c });
+function outline(m, t = 22) { m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, t), inkMat)); return m; }
+function box(w, h, d, mat) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.castShadow = true; m.receiveShadow = true; return outline(m); }
+
+scene.add(new THREE.HemisphereLight(0x8bb6f0, 0x141a29, 0.95));
+const key = new THREE.DirectionalLight(0xeef6ff, 2.2); key.position.set(8, 14, 10); key.castShadow = true; scene.add(key);
+const rim = new THREE.DirectionalLight(0x22d3ee, 1.8); rim.position.set(-8, 6, -10); scene.add(rim);
+
+function makeCalTex(day, month, accent) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 512, 512);
+  ctx.fillStyle = accent; ctx.fillRect(0, 0, 512, 130);
+  ctx.strokeStyle = accent; ctx.lineWidth = 14; ctx.strokeRect(7, 7, 498, 498);
+  ctx.fillStyle = '#0b1220'; ctx.font = 'bold 68px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(month, 256, 68);
+  ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 240px sans-serif';
+  ctx.fillText(day, 256, 330);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function makeClockTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.arc(256, 256, 240, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 16; ctx.stroke();
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.strokeStyle = i % 3 === 0 ? '#f8fafc' : '#64748b'; ctx.lineWidth = i % 3 === 0 ? 12 : 6;
+    ctx.beginPath(); ctx.moveTo(256 + Math.cos(a) * 185, 256 + Math.sin(a) * 185);
+    ctx.lineTo(256 + Math.cos(a) * 218, 256 + Math.sin(a) * 218); ctx.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 60), new THREE.MeshStandardMaterial({ color: 0x151e30, roughness: 0.72 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+const bMat1 = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+const bMat2 = new THREE.MeshStandardMaterial({ color: 0x172033, roughness: 0.65 });
+const winMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+for (let i = 0; i < 8; i++) {
+  const z = -22 + i * 5.2;
+  [-5.2, 5.2].forEach((x, s) => {
+    const h = 4.5 + ((i * 3 + s) % 4) * 1.4;
+    const b = box(3.2, h, 3.8, (i + s) % 2 ? bMat1 : bMat2);
+    b.position.set(x, h / 2, z); scene.add(b);
+    for (let r = 0; r < 2; r++) {
+      if ((i + r + s) % 3 !== 0) {
+        const w = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.7), winMat);
+        w.position.set(x + (s === 0 ? 1.62 : -1.62), 1.8 + r * 1.6, z);
+        w.rotation.y = s === 0 ? Math.PI / 2 : -Math.PI / 2;
+        scene.add(w);
+      }
+    }
+  });
+}
+
+const clock = new THREE.Mesh(new THREE.CircleGeometry(1.55, 32), new THREE.MeshBasicMaterial({ map: makeClockTex() }));
+clock.position.set(0, 3.6, -4.5); scene.add(clock);
+const handH = box(0.11, 0.9, 0.08, new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
+const handM = box(0.07, 1.32, 0.08, new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+handH.position.set(0, 3.6, -4.38); handM.position.set(0, 3.6, -4.32);
+scene.add(handH, handM);
+
+const calMatToday = new THREE.MeshBasicMaterial({ map: makeCalTex('26', 'DEC', '#22d3ee') });
+const calMatYest = new THREE.MeshBasicMaterial({ map: makeCalTex('25', 'DEC', '#f59e0b') });
+const calCard = box(2.4, 2.4, 0.16, calMatToday);
+calCard.position.set(0, 1.6, 0.5); scene.add(calCard);
+
+const notes = [];
+for (let i = 0; i < 18; i++) {
+  const n = box(0.32, 0.4, 0.04, new THREE.MeshBasicMaterial({ color: i % 2 ? 0x22d3ee : 0xf59e0b }));
+  n.position.set((Math.sin(i * 2.1)) * 3.0, 0.8 + (i % 5) * 0.65, -2.5 + (i % 6) * 0.9);
+  scene.add(n); notes.push({ m: n, p: i * 0.6, by: n.position.y });
+}
+
+window.renderAt = function(t) {
+  if (t < 6.0) {
+    const p = t / 6.0;
+    cam.position.set(Math.sin(p * 0.6) * 1.4, 2.2, 6.6 - p * 1.4);
+    cam.lookAt(0, 2.2, -1.5);
+    handM.rotation.z = -t * 1.2; handH.rotation.z = -t * 0.2;
+    calCard.material = calMatToday; calCard.rotation.y = Math.sin(t * 0.8) * 0.15;
+  } else if (t < 13.0) {
+    const lt = t - 6.0;
+    cam.position.set(0.8 - lt * 0.2, 2.8, 5.2 - lt * 0.15);
+    cam.lookAt(0, 2.5, -2.0);
+    handM.rotation.z = lt * 9.5; handH.rotation.z = lt * 1.8;
+    const flip = Math.min(1, Math.max(0, (lt - 2.0) / 1.2));
+    calCard.rotation.x = -flip * Math.PI * 2;
+    calCard.material = flip > 0.5 ? calMatYest : calMatToday;
+  } else {
+    const lt = t - 13.0;
+    cam.position.set(0, 2.0 + lt * 0.1, 4.6 + lt * 0.35);
+    cam.lookAt(0, 2.1, -1.0);
+    handM.rotation.z = lt * 14.0;
+    calCard.material = calMatYest;
+    calCard.position.y = 1.6 + Math.sin(t * 3.0) * 0.12;
+  }
+  notes.forEach((n) => {
+    const rise = Math.max(0, t - 7.0) * 0.55;
+    n.m.position.y = n.by + Math.sin(t * 1.8 + n.p) * 0.15 + (t > 10 ? rise : 0);
+    n.m.rotation.z = t * 0.6 + n.p;
+  });
+  renderer.render(scene, cam);
+};
+
+window.renderAt(0);
+window.__READY__ = true;
+</script>
+</body>
+</html>
