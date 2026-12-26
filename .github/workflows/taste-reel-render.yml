@@ -33,7 +33,7 @@ jobs:
           python3 films/termux-taste-reel/render_taste_reel.py \
             --width 1080 --height 1920 --bloom --render-only \
             --start-frame "$START" --end-frame "$END" \
-            --frames-dir films/termux-taste-reel/frames
+            --frames-dir frames
 
       - uses: actions/upload-artifact@v4
         with:
@@ -69,9 +69,9 @@ jobs:
           test "$COUNT" -ge 770
           python3 films/termux-taste-reel/render_taste_reel.py \
             --width 1080 --height 1920 --encode-only \
-            --frames-dir films/termux-taste-reel/frames \
-            --audio films/termux-taste-reel/audio/mix.m4a \
-            --out films/termux-taste-reel/out/termux-taste-reel.mp4
+            --frames-dir frames \
+            --audio audio/mix.m4a \
+            --out out/termux-taste-reel.mp4
           cp films/termux-taste-reel/audio/captions.srt films/termux-taste-reel/out/captions.srt
           python3 tools/qa_video_check.py films/termux-taste-reel/out/termux-taste-reel.mp4 \
             --expect-width 1080 --expect-height 1920 --expect-fps 30 \
