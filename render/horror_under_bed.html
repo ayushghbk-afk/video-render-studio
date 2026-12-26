@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #040508; width: 720px; height: 1280px; }
+  canvas { display: block; width: 720px; height: 1280px; }
+</style>
+</head>
+<body>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+const W = 720, H = 1280;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(W, H, false); r.setPixelRatio(1); r.outputColorSpace = THREE.SRGBColorSpace;
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.08;
+document.body.appendChild(r.domElement);
+
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x030407); scene.fog = new THREE.FogExp2(0x030407, 0.14);
+const cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 40);
+
+// Phone flashlight beam
+const flash = new THREE.SpotLight(0xeef6ff, 28, 18, Math.PI / 5, 0.45);
+flash.position.set(0.2, 0.85, 3.2); scene.add(flash); scene.add(flash.target);
+const scareLight = new THREE.PointLight(0xff2233, 0, 10, 1.4); scareLight.position.set(0, 0.45, 0.5); scene.add(scareLight);
+scene.add(new THREE.HemisphereLight(0x1e2838, 0x030407, 0.28));
+
+// Wooden floor
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), new THREE.MeshStandardMaterial({ color: 0x201a16, roughness: 0.8 }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+
+// Bed frame + drooping mattress skirt leaving a dark gap underneath
+const frame = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.3, 4.5), new THREE.MeshStandardMaterial({ color: 0x161214, roughness: 0.7 }));
+frame.position.set(0, 1.12, -1.6); scene.add(frame);
+const blanket = new THREE.Mesh(new THREE.BoxGeometry(6.7, 0.65, 4.7), new THREE.MeshStandardMaterial({ color: 0x243044, roughness: 0.85 }));
+blanket.position.set(0, 1.45, -1.6); scene.add(blanket);
+
+// Shadow void under bed
+const voidBox = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.05), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+voidBox.position.set(0, 0.5, -2.5); scene.add(voidBox);
+
+// Entity lurking under bed
+const ent = new THREE.Group(); ent.position.set(0, 0.42, -2.1);
+const pale = new THREE.MeshStandardMaterial({ color: 0xb8c0b8, roughness: 0.8 });
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 16), pale);
+head.scale.set(0.9, 1.05, 0.78); ent.add(head);
+
+const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffaa00 });
+const eL = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), eyeMat); eL.position.set(-0.14, 0.08, 0.32);
+const eR = eL.clone(); eR.position.x = 0.14; ent.add(eL, eR);
+
+const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.05), new THREE.MeshBasicMaterial({ color: 0x020202 }));
+mouth.position.set(0, -0.14, 0.32); ent.add(mouth);
+
+// Two creepy pale hands grabbing floor edge
+[-0.85, 0.85].forEach((hx) => {
+  const hand = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.10, 0.55), pale);
+  hand.position.set(hx, -0.34, 0.75); ent.add(hand);
+});
+scene.add(ent);
+
+window.renderAt = function(t) {
+  if (t < 7.4) {
+    const p = t / 7.4;
+    // Lowering camera down to peer under the bed!
+    const y = 2.0 - p * 1.52;
+    const z = 3.2 - p * 1.35;
+    cam.position.set(Math.sin(t * 1.2) * 0.06, y, z);
+    cam.lookAt(0, 0.45, -1.6);
+    flash.position.set(cam.position.x + 0.15, cam.position.y, cam.position.z);
+    flash.target.position.set(Math.sin(t * 0.7) * 0.25, 0.4, -1.8);
+    flash.intensity = (t > 4.0 && Math.sin(t * 32) > 0.78) ? 3 : 28;
+    eL.visible = eR.visible = t > 4.6;
+    ent.position.z = -2.2 + (t > 5.0 ? (t - 5.0) * 0.22 : 0);
+    scareLight.intensity = t > 5.6 ? (t - 5.6) * 8 : 0;
+  } else {
+    // JUMPSCARE LUNGE straight into phone camera!
+    const jt = Math.min(1, (t - 7.4) / 0.2);
+    const sx = Math.sin(t * 105) * 0.15, sy = Math.cos(t * 92) * 0.14;
+    cam.position.set(sx, 0.48 + sy, 1.85);
+    cam.lookAt(0, 0.45, -0.5);
+    ent.position.set(sx * 0.3, 0.45 + sy * 0.3, -1.5 + jt * 2.85);
+    eyeMat.color.setHex(0xffffff);
+    eL.scale.setScalar(2.1); eR.scale.setScalar(2.1);
+    mouth.scale.set(1.5, 4.2, 1);
+    scareLight.intensity = 55;
+    flash.intensity = 40;
+  }
+  r.render(scene, cam);
+};
+window.renderAt(0); window.__READY__ = true;
+</script>
+</body>
+</html>
