@@ -1,0 +1,47 @@
+1
+00:00:00,080 --> 00:00:02,139
+No GPU. No video AI.
+
+2
+00:00:02,279 --> 00:00:04,494
+Forty-five tools. Thirteen plugins.
+
+3
+00:00:04,634 --> 00:00:06,727
+Ninety-two skills. Fifteen agents.
+
+4
+00:00:06,867 --> 00:00:09,281
+Slop uses one look. Taste switches worlds.
+
+5
+00:00:09,417 --> 00:00:10,238
+Vector cosmos.
+
+6
+00:00:11,217 --> 00:00:11,961
+Voxel builds.
+
+7
+00:00:13,067 --> 00:00:13,874
+Retro low-poly.
+
+8
+00:00:14,917 --> 00:00:16,124
+Subsea Three.js.
+
+9
+00:00:16,867 --> 00:00:18,055
+Pure GLSL math.
+
+10
+00:00:19,017 --> 00:00:20,919
+Draft on phone. Render in cloud.
+
+11
+00:00:21,367 --> 00:00:23,011
+Zero stock. Verified.
+
+12
+00:00:23,417 --> 00:00:24,829
+One phone. Any world.
