@@ -1,5 +1,5 @@
-# run 2026-12-26T08:19:03.601Z
-# Viral Three.js Short — Reel #3: Your Shadow Grows Every Time You Lie (10s fast render)
+# run 2026-12-26T08:19:58.693Z
+# Viral Three.js Short — Reel #4: Give Away One Memory (10s fast render)
 import base64
 import functools
 import http.server
@@ -38,30 +38,25 @@ DUR = 10.0
 NUM_FRAMES = int(FPS * DUR)
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-HTML_NAME = "story_shadow_lie.html"
+HTML_NAME = "story_memory_cube.html"
 OUT_MP4 = Path(os.environ.get("OUTPUT_VIDEO", "video.mp4")).resolve()
 
 SCENES = [
-    (0.0, 3.5, "RULE #1", "NEVER LIE HERE", ["Your", "shadow", "grows", "every", "lie."], (34, 211, 238)),
-    (3.5, 7.0, "WARNING", "IT'S WATCHING", ["One", "tiny", "lie...", "it", "STRETCHES."], (245, 158, 11)),
-    (7.0, 10.0, "PLOT TWIST", "LOOK DOWN", ["Don't", "blink", "at", "0:08."], (255, 59, 79)),
+    (0.0, 3.5, "NEW RULE", "ONE MEMORY ONLY", ["Trade", "one", "memory", "for", "gold."], (34, 211, 238)),
+    (3.5, 7.0, "THE OFFER", "IT'S GLOWING", ["She", "gave", "up", "one", "day."], (245, 158, 11)),
+    (7.0, 10.0, "PLOT TWIST", "WHO IS SHE?", ["Now", "she", "forgot", "her", "NAME."], (163, 230, 53)),
 ]
 
 
 def find_font(size):
-    for p in (
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-    ):
-        if os.path.exists(p):
-            return ImageFont.truetype(p, size)
+    for p in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"):
+        if os.path.exists(p): return ImageFont.truetype(p, size)
     return ImageFont.load_default()
 
 
 def start_server(d):
     h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(d))
-    class S(socketserver.TCPServer):
-        allow_reuse_address = True
+    class S(socketserver.TCPServer): allow_reuse_address = True
     httpd = S(("127.0.0.1", 0), h)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd, httpd.server_address[1]
@@ -70,11 +65,10 @@ def start_server(d):
 def synth_audio(path):
     sr = 48000
     t = np.linspace(0.0, DUR, int(sr * DUR), endpoint=False)
-    drone = np.sin(2 * np.pi * 55 * t) * 0.22 + np.sin(2 * np.pi * 82.4 * t) * 0.12
-    rise = np.clip((t - 4.0) / 6.0, 0.0, 1.0)
-    tension = np.sin(2 * np.pi * (110 + rise * 220) * t) * 0.08 * rise
-    env = np.clip(t / 0.25, 0, 1) * np.clip((DUR - t) / 0.4, 0, 1)
-    sig = (drone + tension) * env
+    pad = np.sin(2 * np.pi * 174.6 * t) * 0.14 + np.sin(2 * np.pi * 261.6 * t) * 0.09
+    chime = np.exp(-((t - 5.5).clip(0)) * 2.5) * (t >= 5.5) * np.sin(2 * np.pi * 880 * t) * 0.16
+    env = np.clip(t / 0.3, 0, 1) * np.clip((DUR - t) / 0.4, 0, 1)
+    sig = (pad + chime) * env
     pcm = np.clip(np.stack([sig, sig], axis=1) * 32767, -32767, 32767).astype(np.int16)
     with wave.open(str(path), "wb") as wf:
         wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(sr); wf.writeframes(pcm.tobytes())
@@ -126,8 +120,7 @@ def main():
             pg.wait_for_function("() => window.__READY__ === true", timeout=60000)
             for i in range(NUM_FRAMES):
                 t = i / FPS
-                # Stretch 10s across the 18s animation range so shadow stretches dramatically!
-                du = pg.evaluate("(t) => { window.renderAt(t * 1.7); return document.querySelector('canvas').toDataURL('image/jpeg', 0.92); }", t)
+                du = pg.evaluate("(t) => { window.renderAt(t); return document.querySelector('canvas').toDataURL('image/jpeg', 0.92); }", t)
                 im = Image.open(io.BytesIO(base64.b64decode(du.split(",", 1)[1]))).convert("RGB")
                 if im.size != (W, H): im = im.resize((W, H), Image.LANCZOS)
                 draw_hud(im, t, fb, ft, fc)
