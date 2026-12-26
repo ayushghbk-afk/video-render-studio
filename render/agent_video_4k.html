@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #070b12; width: 3840px; height: 2160px; }
+  canvas { display: block; width: 3840px; height: 2160px; }
+</style>
+</head>
+<body>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from "three";
+
+const W = 3840, H = 2160;
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070b12);
+scene.fog = new THREE.FogExp2(0x070b12, 0.022);
+
+const camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 160);
+
+// Studio IBL via PMREMGenerator
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene();
+envScene.background = new THREE.Color(0x060a11);
+const cardGeo = new THREE.PlaneGeometry(16, 9);
+const addCard = (color, x, y, z) => {
+  const m = new THREE.Mesh(cardGeo, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
+  m.position.set(x, y, z);
+  m.lookAt(0, 0, 0);
+  envScene.add(m);
+};
+addCard(new THREE.Color(2.6, 3.4, 4.8), 0, 12, 10);
+addCard(new THREE.Color(0.8, 3.2, 4.4), -14, 5, -6);
+addCard(new THREE.Color(4.2, 2.5, 1.1), 14, 6, -4);
+scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+pmrem.dispose();
+
+// Three-point + Hemisphere lighting
+scene.add(new THREE.HemisphereLight(0x9ec5ff, 0x161a24, 0.85));
+
+const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.3);
+keyLight.position.set(10, 18, 12);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(1024, 1024);
+keyLight.shadow.camera.near = 2;
+keyLight.shadow.camera.far = 50;
+keyLight.shadow.camera.left = -14;
+keyLight.shadow.camera.right = 14;
+keyLight.shadow.camera.top = 14;
+keyLight.shadow.camera.bottom = -14;
+keyLight.shadow.bias = -0.0005;
+scene.add(keyLight);
+
+const rimLight = new THREE.DirectionalLight(0x00d8ff, 1.6);
+rimLight.position.set(-12, 8, -10);
+scene.add(rimLight);
+
+const accentLight = new THREE.PointLight(0x00d8ff, 28, 32, 1.5);
+accentLight.position.set(0, 3.5, 2);
+scene.add(accentLight);
+
+// Ground studio stage & subtle grid
+const floorGeo = new THREE.PlaneGeometry(80, 80);
+const floorMat = new THREE.MeshStandardMaterial({ color: 0x0a101a, roughness: 0.78, metalness: 0.22 });
+const floor = new THREE.Mesh(floorGeo, floorMat);
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const grid = new THREE.GridHelper(48, 48, 0x1b3b5a, 0x0f1d2e);
+grid.position.y = 0.01;
+scene.add(grid);
+
+// Deterministic PRNG
+let seed = 133742;
+const rand = () => {
+  seed = (seed * 1664525 + 1013904223) >>> 0;
+  return seed / 4294967296;
+};
+
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const easeOutCubic = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+const easeInOutCubic = (x) => {
+  const t = clamp01(x);
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+};
+
+// Shared reusable materials
+const matCyanGlass = new THREE.MeshPhysicalMaterial({
+  color: 0x10b8ff, emissive: 0x003a55, emissiveIntensity: 0.6,
+  roughness: 0.15, metalness: 0.25, transmission: 0.45, transparent: true, opacity: 0.92
+});
+const matDarkMetal = new THREE.MeshStandardMaterial({ color: 0x1b2434, roughness: 0.32, metalness: 0.85 });
+const matAmber = new THREE.MeshStandardMaterial({ color: 0xffa62b, emissive: 0x663800, emissiveIntensity: 0.9, roughness: 0.25, metalness: 0.7 });
+const matEmerald = new THREE.MeshStandardMaterial({ color: 0x10e898, emissive: 0x044d30, emissiveIntensity: 0.85, roughness: 0.25, metalness: 0.65 });
+const matWireRed = new THREE.MeshBasicMaterial({ color: 0xff4d6d, wireframe: true, transparent: true, opacity: 0.8 });
+
+// Instanced ambient star/data particles
+const PARTICLE_COUNT = 220;
+const partGeo = new THREE.OctahedronGeometry(0.055, 0);
+const partMat = new THREE.MeshBasicMaterial({ color: 0x5cd6ff, transparent: true, opacity: 0.65 });
+const particles = new THREE.InstancedMesh(partGeo, partMat, PARTICLE_COUNT);
+const partData = [];
+for (let i = 0; i < PARTICLE_COUNT; i++) {
+  partData.push({
+    x: (rand() - 0.5) * 28,
+    y: 0.4 + rand() * 11,
+    z: (rand() - 0.5) * 22 - 2,
+    speed: 0.2 + rand() * 0.5,
+    phase: rand() * Math.PI * 2,
+    scale: 0.5 + rand() * 1.1
+  });
+}
+scene.add(particles);
+const dummy = new THREE.Object3D();
+
+// Reusable Agent Core (Act 1, 2, 5)
+const agentGroup = new THREE.Group();
+const coreMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 1), matCyanGlass);
+coreMesh.castShadow = true;
+agentGroup.add(coreMesh);
+const coreWire = new THREE.Mesh(
+  new THREE.IcosahedronGeometry(1.32, 1),
+  new THREE.MeshBasicMaterial({ color: 0x4de1ff, wireframe: true, transparent: true, opacity: 0.35 })
+);
+agentGroup.add(coreWire);
+
+const ringGeo = new THREE.TorusGeometry(1.95, 0.035, 12, 64);
+const ring1 = new THREE.Mesh(ringGeo, matAmber);
+const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.025, 12, 64), matEmerald);
+agentGroup.add(ring1, ring2);
+agentGroup.position.set(0, 2.8, 0);
+scene.add(agentGroup);
+
+// Act 1: Two dissolving AI Media Model monoliths (Video Model & Voice Model)
+const gAct1 = new THREE.Group();
+const monoGeo = new THREE.BoxGeometry(1.8, 3.2, 0.9);
+const monoLeft = new THREE.Mesh(monoGeo, matWireRed.clone());
+monoLeft.position.set(-4.2, 2.2, -0.5);
+const monoRight = new THREE.Mesh(monoGeo, matWireRed.clone());
+monoRight.position.set(4.2, 2.2, -0.5);
+gAct1.add(monoLeft, monoRight);
+scene.add(gAct1);
+
+// Act 2: Procedural 3D Scene Assembly (primitives + code blocks)
+const gAct2 = new THREE.Group();
+const codeBlocks = [];
+const blockGeo = new THREE.BoxGeometry(1.5, 0.36, 0.24);
+for (let i = 0; i < 8; i++) {
+  const m = new THREE.Mesh(blockGeo, i % 2 === 0 ? matCyanGlass : matAmber);
+  m.castShadow = true;
+  const side = i < 4 ? -1 : 1;
+  const row = i % 4;
+  m.userData = { targetX: side * 3.8, targetY: 1.2 + row * 0.72, targetZ: 0.4 };
+  m.position.set(0, 2.8, 0);
+  gAct2.add(m);
+  codeBlocks.push(m);
+}
+const heroTorus = new THREE.Mesh(new THREE.TorusKnotGeometry(0.95, 0.28, 96, 18), matDarkMetal);
+heroTorus.castShadow = true;
+heroTorus.position.set(0, 2.6, 0);
+gAct2.add(heroTorus);
+scene.add(gAct2);
+
+// Act 3: Deterministic Timeline Rail & Virtual Clock (window.renderAt(t))
+const gAct3 = new THREE.Group();
+const rail = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.12, 0.25), matDarkMetal);
+rail.position.set(0, 1.3, 0);
+gAct3.add(rail);
+
+const tickMeshes = [];
+const tickGeo = new THREE.BoxGeometry(0.14, 0.75, 0.32);
+for (let i = 0; i < 15; i++) {
+  const tm = new THREE.Mesh(tickGeo, matDarkMetal.clone());
+  tm.position.set(-5.0 + i * (10.0 / 14), 1.65, 0);
+  tm.castShadow = true;
+  gAct3.add(tm);
+  tickMeshes.push(tm);
+}
+const playhead = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.8, 4), matEmerald);
+playhead.rotation.x = Math.PI;
+playhead.position.set(-5.0, 2.55, 0);
+gAct3.add(playhead);
+
+const camRig = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 0.8), matCyanGlass);
+camRig.castShadow = true;
+const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.45, 20), matAmber);
+lens.rotation.x = Math.PI / 2;
+lens.position.z = 0.55;
+camRig.add(lens);
+camRig.position.set(0, 3.8, -1.2);
+gAct3.add(camRig);
+scene.add(gAct3);
+
+// Act 4: Phone Edge Node -> GitHub Actions Cloud Cluster -> FFmpeg Encoder
+const gAct4 = new THREE.Group();
+const phoneBody = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.1, 0.16), matDarkMetal);
+phoneBody.position.set(-4.8, 2.2, 0);
+phoneBody.castShadow = true;
+const phoneScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.85), new THREE.MeshBasicMaterial({ color: 0x0d3b59 }));
+phoneScreen.position.set(-4.8, 2.2, 0.09);
+gAct4.add(phoneBody, phoneScreen);
+
+const packet = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), matAmber);
+gAct4.add(packet);
+
+// Arc curve from phone to cloud
+const arcCurve = new THREE.QuadraticBezierCurve3(
+  new THREE.Vector3(-4.2, 2.6, 0),
+  new THREE.Vector3(0, 5.8, 0),
+  new THREE.Vector3(3.4, 2.8, 0)
+);
+const arcGeo = new THREE.TubeGeometry(arcCurve, 40, 0.035, 8, false);
+const arcMesh = new THREE.Mesh(arcGeo, new THREE.MeshBasicMaterial({ color: 0x1e6091, transparent: true, opacity: 0.6 }));
+gAct4.add(arcMesh);
+
+// Cloud server blades + 4K frame tiles
+const serverGroup = new THREE.Group();
+for (let i = 0; i < 4; i++) {
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.42, 1.4), matDarkMetal);
+  blade.position.set(4.2, 1.2 + i * 0.65, 0);
+  blade.castShadow = true;
+  const led = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.05), matEmerald);
+  led.position.set(3.25, 1.2 + i * 0.65, 0.71);
+  serverGroup.add(blade, led);
+}
+gAct4.add(serverGroup);
+
+const frameTiles = [];
+const tileGeo = new THREE.BoxGeometry(0.64, 0.36, 0.06);
+for (let i = 0; i < 6; i++) {
+  const tile = new THREE.Mesh(tileGeo, matCyanGlass);
+  tile.position.set(4.2, 4.2, 0);
+  gAct4.add(tile);
+  frameTiles.push(tile);
+}
+scene.add(gAct4);
+
+// Act 5: Unified 4K Crystal Finale
+const gAct5 = new THREE.Group();
+const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(1.45, 0), matEmerald);
+crystal.position.set(0, 2.8, 0);
+crystal.castShadow = true;
+gAct5.add(crystal);
+scene.add(gAct5);
+
+window.renderAt = (t) => {
+  // Update ambient particles deterministically
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    const p = partData[i];
+    const py = ((p.y + t * p.speed) % 11.5) + 0.3;
+    dummy.position.set(p.x + Math.sin(t * 0.5 + p.phase) * 0.25, py, p.z);
+    dummy.rotation.set(t * 0.7 + p.phase, t * 0.5, 0);
+    dummy.scale.setScalar(p.scale);
+    dummy.updateMatrix();
+    particles.setMatrixAt(i, dummy.matrix);
+  }
+  particles.instanceMatrix.needsUpdate = true;
+
+  // Hide all act groups, enable active
+  gAct1.visible = t < 5.0;
+  gAct2.visible = t >= 5.0 && t < 11.0;
+  gAct3.visible = t >= 11.0 && t < 17.0;
+  gAct4.visible = t >= 17.0 && t < 23.0;
+  gAct5.visible = t >= 23.0;
+
+  agentGroup.visible = t < 11.0 || t >= 23.0;
+  agentGroup.position.y = 2.8 + Math.sin(t * 1.6) * 0.14;
+  coreMesh.rotation.set(t * 0.45, t * 0.7, 0);
+  coreWire.rotation.set(-t * 0.35, t * 0.5, t * 0.2);
+  ring1.rotation.set(Math.PI / 3 + t * 0.6, t * 0.4, 0);
+  ring2.rotation.set(-Math.PI / 4, t * 0.55, t * 0.3);
+
+  if (gAct1.visible) {
+    const p = easeOutCubic(t / 5.0);
+    const fade = clamp01(1 - (t - 1.2) / 3.2);
+    monoLeft.material.opacity = fade * 0.85;
+    monoRight.material.opacity = fade * 0.85;
+    monoLeft.position.x = -4.2 - (1 - fade) * 1.8;
+    monoRight.position.x = 4.2 + (1 - fade) * 1.8;
+    monoLeft.rotation.y = t * 0.4;
+    monoRight.rotation.y = -t * 0.4;
+    agentGroup.scale.setScalar(0.35 + 0.65 * easeOutCubic(t / 2.5));
+    accentLight.color.setHex(0x00d8ff);
+    accentLight.intensity = 24 + p * 18;
+    camera.position.set(-1.5 + p * 3.0, 3.8 - p * 0.4, 11.5 - p * 1.6);
+    camera.lookAt(0, 2.5, 0);
+  } else if (gAct2.visible) {
+    const lt = t - 5.0;
+    agentGroup.scale.setScalar(0.75);
+    agentGroup.position.y = 4.3 + Math.sin(t * 1.8) * 0.1;
+    codeBlocks.forEach((b, idx) => {
+      const bp = easeOutCubic((lt - idx * 0.28) / 1.1);
+      b.position.x = b.userData.targetX * bp;
+      b.position.y = 4.2 + (b.userData.targetY - 4.2) * bp;
+      b.position.z = b.userData.targetZ * bp;
+      b.scale.setScalar(Math.max(0.01, bp));
+    });
+    heroTorus.rotation.set(lt * 0.5, lt * 0.8, 0);
+    heroTorus.scale.setScalar(easeOutCubic(lt / 1.8));
+    accentLight.color.setHex(0xffa62b);
+    accentLight.intensity = 32;
+    const cp = easeInOutCubic(lt / 6.0);
+    camera.position.set(Math.sin(cp * Math.PI) * 3.4, 3.5 + cp * 0.8, 10.4 - cp * 0.8);
+    camera.lookAt(0, 2.6, 0);
+  } else if (gAct3.visible) {
+    const lt = t - 11.0;
+    const prog = clamp01(lt / 5.4);
+    const px = -5.0 + prog * 10.0;
+    playhead.position.x = px;
+    camRig.position.x = px * 0.55;
+    camRig.position.y = 3.8 + Math.sin(prog * Math.PI * 2) * 0.45;
+    camRig.lookAt(0, 2.2, 0);
+    tickMeshes.forEach((tm, idx) => {
+      const active = tm.position.x <= px + 0.15;
+      tm.material.color.setHex(active ? 0x10e898 : 0x1b2434);
+      tm.material.emissive.setHex(active ? 0x055e3b : 0x000000);
+      tm.scale.y = active ? 1.35 : 1.0;
+    });
+    accentLight.color.setHex(0x10e898);
+    accentLight.intensity = 30;
+    camera.position.set(-2.4 + prog * 4.8, 4.2, 10.8);
+    camera.lookAt(0, 2.3, 0);
+  } else if (gAct4.visible) {
+    const lt = t - 17.0;
+    const loopT = (lt % 2.4) / 2.4;
+    const pt = arcCurve.getPoint(easeInOutCubic(loopT));
+    packet.position.copy(pt);
+    packet.rotation.set(lt * 3.0, lt * 2.5, 0);
+    frameTiles.forEach((tile, i) => {
+      const tp = ((lt * 0.65 + i / 6) % 1);
+      tile.position.set(4.2 + Math.sin(tp * Math.PI * 2 + i) * 1.4, 3.8 + tp * 2.2, Math.cos(i) * 0.6);
+      tile.rotation.y = lt * 0.8 + i;
+    });
+    accentLight.color.setHex(0x00d8ff);
+    accentLight.intensity = 34;
+    const cp = easeInOutCubic(lt / 6.0);
+    camera.position.set(-1.8 + cp * 3.6, 3.6 + cp * 0.5, 11.4 - cp * 0.6);
+    camera.lookAt(0.2, 2.6, 0);
+  } else {
+    const lt = t - 23.0;
+    const cp = easeInOutCubic(lt / 5.0);
+    agentGroup.scale.setScalar(1.25);
+    agentGroup.position.set(0, 2.8, 0);
+    crystal.rotation.set(lt * 0.4, lt * 0.9, 0);
+    crystal.scale.setScalar(0.7 + 0.3 * easeOutCubic(lt / 1.5));
+    accentLight.color.setHex(0x10e898);
+    accentLight.intensity = 38;
+    camera.position.set(Math.sin(cp * 0.8) * 3.2, 3.4 + cp * 0.6, 10.6 - cp * 1.2);
+    camera.lookAt(0, 2.7, 0);
+  }
+
+  renderer.render(scene, camera);
+};
+
+window.renderAt(0);
+window.__READY__ = true;
+</script>
+</body>
+</html>

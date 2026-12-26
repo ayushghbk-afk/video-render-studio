@@ -1,14 +1,17 @@
 name: render
 on:
   push:
-    paths: [render/render.py]
+    paths:
+      - render/**
+      - .github/workflows/render.yml
+  workflow_dispatch:
 concurrency: render
 permissions:
   contents: read
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install pillow
