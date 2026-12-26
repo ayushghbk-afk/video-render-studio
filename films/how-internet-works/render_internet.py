@@ -93,9 +93,12 @@ def draw_hud(im, t, f_badge, f_title, f_cap):
         d.text((cx, badge_y + ph / 2), active["badge"], font=f_badge, fill=(255, 255, 255, alpha), anchor="mm")
 
         title_y = badge_y + ph + int(42 * SCALE)
-        # Subtle shadow for legibility on bright skies
-        d.text((cx + 3 * SCALE, title_y + 3 * SCALE), active["title"], font=f_title, fill=(15, 23, 42, int(alpha * 0.55)), anchor="mm")
-        d.text((cx, title_y), active["title"], font=f_title, fill=(255, 255, 255, alpha), anchor="mm")
+        # High-contrast title color matched to light studio vs dark ocean scene
+        is_dark = (active["id"] == "s05_cable")
+        title_fg = (255, 255, 255, alpha) if is_dark else (30, 41, 59, alpha)
+        if is_dark:
+            d.text((cx + 3 * SCALE, title_y + 3 * SCALE), active["title"], font=f_title, fill=(8, 18, 32, int(alpha * 0.7)), anchor="mm")
+        d.text((cx, title_y), active["title"], font=f_title, fill=title_fg, anchor="mm")
 
     # Word-chunk captions inside YouTube Shorts safe zone (y ≈ 1240–1370 px @ 1920)
     cap = None
@@ -104,7 +107,7 @@ def draw_hud(im, t, f_badge, f_title, f_cap):
             cap = c
             break
     if cap:
-        cap_y = int(1295 * SCALE)
+        cap_y = int(1345 * SCALE)
         txt = cap["text"].upper()
         tw = d.textlength(txt, font=f_cap)
         cpx, cpy = int(24 * SCALE), int(16 * SCALE)
@@ -116,7 +119,7 @@ def draw_hud(im, t, f_badge, f_title, f_cap):
         d.text((cx, cap_y), txt, font=f_cap, fill=(254, 240, 138, 255), anchor="mm")
 
     # Subtle bottom progress hairline above UI zone
-    bar_y = int(1412 * SCALE)
+    bar_y = int(1424 * SCALE)
     bar_w = safe_right - safe_left
     d.rounded_rectangle([safe_left, bar_y, safe_right, bar_y + max(3, int(6 * SCALE))], radius=3, fill=(255, 255, 255, 70))
     prog = min(1.0, max(0.0, t / DUR))

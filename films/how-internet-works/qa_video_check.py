@@ -94,12 +94,12 @@ def main():
     loudness = {}
     if a_stream:
         eb = run_cmd(["ffmpeg", "-i", str(vp), "-af", "ebur128=peak=true", "-vn", "-f", "null", "-"])
-        mi = re.search(r"I:\s*(-?[0-9.]+)\s*LUFS", eb.stderr)
-        mp = re.search(r"Peak:\s*(-?[0-9.]+)\s*dBFS", eb.stderr)
-        if mi: loudness["integrated_lufs"] = float(mi.group(1))
-        if mp: loudness["true_peak_db"] = float(mp.group(1))
-        if mp:
-            add_check("true_peak_safe", float(mp.group(1)) <= -0.5, f"{mp.group(1)} dBFS")
+        mis = re.findall(r"I:\s*(-?[0-9.]+)\s*LUFS", eb.stderr)
+        mps = re.findall(r"Peak:\s*(-?[0-9.]+)\s*dBFS", eb.stderr)
+        if mis: loudness["integrated_lufs"] = float(mis[-1])
+        if mps: loudness["true_peak_db"] = float(mps[-1])
+        if mps:
+            add_check("true_peak_safe", float(mps[-1]) <= -0.5, f"{mps[-1]} dBFS")
 
     report = {
         "file": str(vp),
