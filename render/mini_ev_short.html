@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #0b1220; width: 720px; height: 1280px; }
+  canvas { display: block; width: 720px; height: 1280px; }
+</style>
+</head>
+<body>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const W = 720, H = 1280;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setScissorTest(false);
+document.body.appendChild(renderer.domElement);
+
+// Studio PMREM IBL
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene();
+envScene.background = new THREE.Color(0x0c1424);
+const cardGeo = new THREE.PlaneGeometry(14, 8);
+const c1 = new THREE.Mesh(cardGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(3.6, 3.0, 2.2), side: THREE.DoubleSide }));
+c1.position.set(-8, 10, 8); c1.lookAt(0, 0, 0); envScene.add(c1);
+const c2 = new THREE.Mesh(cardGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 3.2, 4.4), side: THREE.DoubleSide }));
+c2.position.set(10, 5, -6); c2.lookAt(0, 0, 0); envScene.add(c2);
+const c3 = new THREE.Mesh(cardGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 2.8, 3.6), side: THREE.DoubleSide }));
+c3.position.set(0, 12, -10); c3.lookAt(0, 0, 0); envScene.add(c3);
+const envTex = pmrem.fromScene(envScene, 0.04).texture;
+
+const inkMat = new THREE.LineBasicMaterial({ color: 0x10141c });
+function outline(mesh, thresh = 22) {
+  mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, thresh), inkMat));
+  return mesh;
+}
+function box(w, h, d, mat, cast = true, recv = true, thresh = 22) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.castShadow = cast; m.receiveShadow = recv;
+  return outline(m, thresh);
+}
+
+// High-res procedural textures
+function makePlateTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#046a38'; ctx.fillRect(0, 0, 1024, 256);
+  ctx.strokeStyle = '#0b2217'; ctx.lineWidth = 14; ctx.strokeRect(7, 7, 1010, 242);
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 4; ctx.strokeRect(20, 20, 984, 216);
+  ctx.fillStyle = '#e8fff2';
+  ctx.font = 'bold 46px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('IND', 86, 152);
+  ctx.fillStyle = '#ffb81c'; ctx.fillRect(58, 72, 56, 36);
+  ctx.fillStyle = '#f8fff9';
+  ctx.font = 'bold 126px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('MH12WJ0021', 558, 134);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeAsphaltTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#2d3138'; ctx.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 16000; i++) {
+    const x = (i * 197) % 1024, y = (i * 353) % 1024;
+    const v = 38 + (i * 17) % 24;
+    ctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
+    ctx.fillRect(x, y, 2 + (i % 2), 2 + (i % 3));
+  }
+  ctx.fillStyle = 'rgba(240, 220, 170, 0.72)';
+  ctx.fillRect(0, 496, 1024, 24);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3);
+  return t;
+}
+
+function makeSunsetSkyTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 1024;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 1024);
+  g.addColorStop(0.0, '#182442');
+  g.addColorStop(0.32, '#3d3f6b');
+  g.addColorStop(0.54, '#cc6a45');
+  g.addColorStop(0.70, '#ffae4f');
+  g.addColorStop(0.84, '#ffe194');
+  g.addColorStop(1.0, '#3a2b25');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 1024);
+  const sg = ctx.createRadialGradient(170, 700, 8, 170, 700, 165);
+  sg.addColorStop(0.0, 'rgba(255,255,235,1)');
+  sg.addColorStop(0.22, 'rgba(255,220,120,0.85)');
+  sg.addColorStop(1.0, 'rgba(255,150,60,0)');
+  ctx.fillStyle = sg; ctx.fillRect(0, 460, 512, 420);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeGridFloorTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, 1024, 1024);
+  ctx.strokeStyle = '#182840'; ctx.lineWidth = 2;
+  for (let i = 0; i <= 1024; i += 64) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 1024); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(1024, i); ctx.stroke();
+  }
+  ctx.strokeStyle = '#1f4463'; ctx.lineWidth = 4;
+  for (let i = 0; i <= 1024; i += 256) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 1024); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(1024, i); ctx.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6);
+  return t;
+}
+
+function makeBadgeTexture(text, sub, bg, border, fg = '#f8fafc') {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 192;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 192);
+  ctx.strokeStyle = border; ctx.lineWidth = 10; ctx.strokeRect(5, 5, 502, 182);
+  ctx.fillStyle = fg; ctx.font = 'bold 58px sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 256, sub ? 78 : 98);
+  if (sub) {
+    ctx.fillStyle = border; ctx.font = 'bold 30px sans-serif';
+    ctx.fillText(sub, 256, 140);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeGaugeTexture(title, accent, maxLabel) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#0e1726'; ctx.beginPath(); ctx.arc(256, 256, 240, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = accent; ctx.lineWidth = 14; ctx.stroke();
+  for (let i = 0; i <= 10; i++) {
+    const a = Math.PI * 0.78 + (i / 10) * Math.PI * 1.44;
+    ctx.strokeStyle = i >= 8 ? '#f59e0b' : '#94a3b8';
+    ctx.lineWidth = i % 2 === 0 ? 10 : 5;
+    ctx.beginPath();
+    ctx.moveTo(256 + Math.cos(a) * 175, 256 + Math.sin(a) * 175);
+    ctx.lineTo(256 + Math.cos(a) * 212, 256 + Math.sin(a) * 212);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 42px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(title, 256, 358);
+  ctx.fillStyle = accent; ctx.font = 'bold 32px monospace';
+  ctx.fillText(maxLabel, 256, 405);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// Shared Materials
+const redPaint = new THREE.MeshPhysicalMaterial({ color: 0xe11d2e, roughness: 0.22, metalness: 0.32, clearcoat: 1.0, clearcoatRoughness: 0.08, envMap: envTex });
+const redXray = new THREE.MeshPhysicalMaterial({ color: 0xe11d2e, roughness: 0.25, metalness: 0.2, transparent: true, opacity: 0.20, depthWrite: false });
+const blackGloss = new THREE.MeshPhysicalMaterial({ color: 0x151921, roughness: 0.2, metalness: 0.45, clearcoat: 0.9, envMap: envTex });
+const darkTrim = new THREE.MeshStandardMaterial({ color: 0x1b2029, roughness: 0.65, metalness: 0.2 });
+const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x1d354d, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.72, clearcoat: 1.0, envMap: envTex });
+const chromeMat = new THREE.MeshStandardMaterial({ color: 0xdce4ee, roughness: 0.16, metalness: 0.92, envMap: envTex });
+const cyanMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 1.8, roughness: 0.2 });
+const limeMat = new THREE.MeshStandardMaterial({ color: 0xa3e635, emissive: 0x65a30d, emissiveIntensity: 1.6, roughness: 0.25 });
+const amberMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 1.5, roughness: 0.3 });
+const copperMat = new THREE.MeshStandardMaterial({ color: 0xd97736, roughness: 0.28, metalness: 0.85, envMap: envTex });
+const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.82, envMap: envTex });
+
+// Build Stylized 3D MINI Cooper EV Hero Car
+function buildMiniCooper() {
+  const car = new THREE.Group();
+  const bodyMeshes = [];
+
+  const lower = box(2.05, 0.56, 3.85, redPaint, true, true, 24);
+  lower.position.set(0, 0.64, 0); car.add(lower); bodyMeshes.push(lower);
+
+  // Sloped hood nose
+  const hood = box(1.94, 0.22, 1.38, redPaint, true, true, 24);
+  hood.position.set(0, 0.94, 1.15); hood.rotation.x = 0.09; car.add(hood); bodyMeshes.push(hood);
+
+  // Iconic twin black bonnet stripes
+  const stripeL = box(0.28, 0.04, 1.34, blackGloss, false, false, 30);
+  stripeL.position.set(-0.42, 1.055, 1.15); stripeL.rotation.x = 0.09;
+  const stripeR = stripeL.clone(); stripeR.position.x = 0.42;
+  car.add(stripeL, stripeR);
+
+  // Hood scoop (S badge styling)
+  const scoop = box(0.62, 0.08, 0.24, darkTrim, false, false, 20);
+  scoop.position.set(0, 1.06, 1.08); car.add(scoop);
+
+  // Cabin greenhouse
+  const cabin = box(1.78, 0.64, 2.02, glassMat, true, false, 24);
+  cabin.position.set(0, 1.24, -0.22); car.add(cabin); bodyMeshes.push(cabin);
+
+  // Black floating roof
+  const roof = box(1.74, 0.14, 1.98, blackGloss, true, true, 22);
+  roof.position.set(0, 1.60, -0.26); car.add(roof);
+
+  // Gloss black grille mouth + red bumper divider + S accent
+  const grilleFrame = box(1.38, 0.46, 0.14, blackGloss, false, false, 22);
+  grilleFrame.position.set(0, 0.56, 1.90); car.add(grilleFrame);
+  const bumperBar = box(1.26, 0.14, 0.18, redPaint, false, false, 22);
+  bumperBar.position.set(0, 0.49, 1.91); car.add(bumperBar); bodyMeshes.push(bumperBar);
+
+  // Green Indian EV Plate: MH12WJ0021
+  const plateMat = new THREE.MeshBasicMaterial({ map: makePlateTexture() });
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.23), plateMat);
+  plate.position.set(0, 0.46, 2.015); car.add(plate);
+  const plateGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.29), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.28 }));
+  plateGlow.position.set(0, 0.46, 2.008); car.add(plateGlow);
+
+  // Round halo LED headlights (signature MINI look!)
+  const haloMeshes = [];
+  [-0.72, 0.72].forEach((hx) => {
+    const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.28, 0.18, 24), darkTrim);
+    housing.rotation.x = Math.PI / 2 - 0.18; housing.position.set(hx, 0.87, 1.84);
+    outline(housing, 35); car.add(housing);
+    const chromeRim = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.032, 12, 24), chromeMat);
+    chromeRim.position.set(hx, 0.88, 1.92); chromeRim.rotation.x = -0.18; car.add(chromeRim);
+    const haloMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdff7ff, emissiveIntensity: 3.2, roughness: 0.1 });
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.028, 10, 24), haloMat);
+    halo.position.set(hx, 0.88, 1.935); halo.rotation.x = -0.18; car.add(halo);
+    haloMeshes.push(haloMat);
+  });
+
+  // Side mirrors
+  [-1.08, 1.08].forEach((mx) => {
+    const mir = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), blackGloss);
+    mir.scale.set(1.1, 0.78, 0.9); mir.position.set(mx, 1.08, 0.56);
+    car.add(mir);
+  });
+
+  // Wheels + spokes
+  const wheels = [];
+  const wheelCoords = [[-1.02, 0.36, 1.22], [1.02, 0.36, 1.22], [-1.02, 0.36, -1.22], [1.02, 0.36, -1.22]];
+  wheelCoords.forEach(([wx, wy, wz]) => {
+    const wg = new THREE.Group(); wg.position.set(wx, wy, wz);
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.28, 22), darkTrim);
+    tire.rotation.z = Math.PI / 2; tire.castShadow = true; outline(tire, 35); wg.add(tire);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.30, 18), blackGloss);
+    rim.rotation.z = Math.PI / 2; wg.add(rim);
+    const spoke = box(0.31, 0.06, 0.44, chromeMat, false, false, 30);
+    const spoke2 = spoke.clone(); spoke2.rotation.x = Math.PI / 2;
+    wg.add(spoke, spoke2);
+    car.add(wg); wheels.push(wg);
+  });
+
+  // Hidden internal EV powertrain (revealed in X-ray & Battery scenes)
+  const evGroup = new THREE.Group();
+  const batFrame = box(1.56, 0.22, 2.25, darkTrim, false, false, 20);
+  batFrame.position.set(0, 0.42, -0.05); evGroup.add(batFrame);
+  const cellGeo = new THREE.BoxGeometry(0.26, 0.16, 0.32);
+  const cellMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 1.5, roughness: 0.25 });
+  const cellInst = new THREE.InstancedMesh(cellGeo, cellMat, 20);
+  const dummy = new THREE.Object3D();
+  let ci = 0;
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 4; c++) {
+      dummy.position.set(-0.52 + c * 0.345, 0.47, -0.82 + r * 0.40);
+      dummy.updateMatrix(); cellInst.setMatrixAt(ci++, dummy.matrix);
+    }
+  }
+  evGroup.add(cellInst);
+  const inverter = box(0.68, 0.22, 0.48, steelMat, false, false, 22);
+  inverter.position.set(0, 0.72, 1.05); evGroup.add(inverter);
+  const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.78, 20), copperMat);
+  motor.rotation.z = Math.PI / 2; motor.position.set(0, 0.46, 1.24);
+  outline(motor, 30); evGroup.add(motor);
+
+  const flowPulses = [];
+  for (let i = 0; i < 10; i++) {
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), cyanMat.clone());
+    evGroup.add(p); flowPulses.push(p);
+  }
+  car.add(evGroup);
+
+  return { car, bodyMeshes, haloMeshes, wheels, evGroup, cellMat, flowPulses, motor };
+}
+
+// ============================================================
+// SCENE A: SUNSET STREET HERO (0-5.5s & 24-30s)
+// ============================================================
+const sceneSunset = new THREE.Scene();
+sceneSunset.environment = envTex;
+sceneSunset.fog = new THREE.FogExp2(0x70483d, 0.022);
+sceneSunset.background = makeSunsetSkyTexture();
+
+sceneSunset.add(new THREE.HemisphereLight(0xffcf99, 0x262936, 1.05));
+const sunKey = new THREE.DirectionalLight(0xffbb66, 2.7);
+sunKey.position.set(-10, 7, -14); sunKey.castShadow = true;
+sunKey.shadow.mapSize.set(1024, 1024); sunKey.shadow.bias = -0.0005;
+sceneSunset.add(sunKey);
+const frontFill = new THREE.DirectionalLight(0xd9e8ff, 1.25);
+frontFill.position.set(6, 9, 10); sceneSunset.add(frontFill);
+
+const road = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.MeshStandardMaterial({ map: makeAsphaltTexture(), roughness: 0.72 }));
+road.rotation.x = -Math.PI / 2; road.receiveShadow = true; sceneSunset.add(road);
+
+// Black & white curb blocks (matches MH12 photo!)
+for (let i = -14; i <= 14; i++) {
+  const blk = box(0.95, 0.24, 0.42, i % 2 === 0 ? new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.7 }) : new THREE.MeshStandardMaterial({ color: 0x161b24, roughness: 0.7 }), true, true, 30);
+  blk.position.set(i * 0.96, 0.12, -3.1); sceneSunset.add(blk);
+}
+// Hedge + trees
+const hedge = box(30, 0.95, 1.2, new THREE.MeshStandardMaterial({ color: 0x2f5d2f, roughness: 0.85 }), true, true, 30);
+hedge.position.set(0, 0.58, -4.1); sceneSunset.add(hedge);
+[[-5.5, -5.8, 1.6], [3.6, -5.4, 2.1], [7.8, -6.2, 1.5]].forEach(([tx, tz, sc]) => {
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * sc, 0.3 * sc, 3.2 * sc, 10), new THREE.MeshStandardMaterial({ color: 0x3b2a20, roughness: 0.9 }));
+  trunk.position.set(tx, 1.5 * sc, tz); sceneSunset.add(trunk);
+  const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65 * sc, 1), new THREE.MeshStandardMaterial({ color: 0x234727, roughness: 0.85 }));
+  crown.position.set(tx, 3.6 * sc, tz); crown.scale.set(1.2, 0.85, 1.0); outline(crown, 32); sceneSunset.add(crown);
+});
+
+const heroA = buildMiniCooper();
+heroA.evGroup.visible = false;
+sceneSunset.add(heroA.car);
+
+// ============================================================
+// SCENE B: DARK SLATE X-RAY & BATTERY STUDIO (5.5-11.5s & 18-24s)
+// ============================================================
+const sceneStudio = new THREE.Scene();
+sceneStudio.environment = envTex;
+sceneStudio.background = new THREE.Color(0x0b1220);
+sceneStudio.fog = new THREE.FogExp2(0x0b1220, 0.025);
+sceneStudio.add(new THREE.HemisphereLight(0x93c5fd, 0x111827, 0.9));
+const stKey = new THREE.DirectionalLight(0xf8fafc, 2.2); stKey.position.set(8, 14, 10); sceneStudio.add(stKey);
+const stRim = new THREE.DirectionalLight(0x22d3ee, 1.8); stRim.position.set(-9, 6, -8); sceneStudio.add(stRim);
+const gridFloor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.MeshStandardMaterial({ map: makeGridFloorTexture(), roughness: 0.48, metalness: 0.25 }));
+gridFloor.rotation.x = -Math.PI / 2; sceneStudio.add(gridFloor);
+
+const heroB = buildMiniCooper();
+heroB.bodyMeshes.forEach((m) => { m.material = redXray; });
+heroB.evGroup.visible = true;
+sceneStudio.add(heroB.car);
+
+const badgeBat = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.86), new THREE.MeshBasicMaterial({ map: makeBadgeTexture('400V PACK', 'FLOOR BATTERY', '#0f172a', '#22d3ee') }));
+badgeBat.position.set(0, 2.35, 0); sceneStudio.add(badgeBat);
+
+// ============================================================
+// SCENE C: SPLIT-SCREEN (PETROL LAG vs EV INSTANT TORQUE, 11.5-18s)
+// ============================================================
+const scenePetrol = new THREE.Scene();
+scenePetrol.environment = envTex;
+scenePetrol.background = new THREE.Color(0x161217);
+scenePetrol.add(new THREE.HemisphereLight(0xffcf99, 0x1f1214, 0.95));
+const pKey = new THREE.DirectionalLight(0xffd2a6, 2.2); pKey.position.set(6, 10, 8); scenePetrol.add(pKey);
+const pBlock = box(3.2, 2.2, 1.6, new THREE.MeshStandardMaterial({ color: 0x333039, roughness: 0.55, metalness: 0.45 }));
+pBlock.position.set(0, 1.1, 0); scenePetrol.add(pBlock);
+const pistons = [];
+[-1.0, -0.33, 0.33, 1.0].forEach((px) => {
+  const pis = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.65, 16), amberMat);
+  pis.position.set(px, 1.8, 0); outline(pis, 30); scenePetrol.add(pis); pistons.push(pis);
+});
+const pGauge = new THREE.Mesh(new THREE.CircleGeometry(1.15, 32), new THREE.MeshBasicMaterial({ map: makeGaugeTexture('PETROL', '#f59e0b', 'NEEDS RPM') }));
+pGauge.position.set(2.8, 2.0, -0.5); scenePetrol.add(pGauge);
+const pNeedle = box(0.06, 0.85, 0.06, new THREE.MeshBasicMaterial({ color: 0xf59e0b }), false, false, 30);
+pNeedle.position.set(2.8, 2.0, -0.42); scenePetrol.add(pNeedle);
+
+const sceneEV = new THREE.Scene();
+sceneEV.environment = envTex;
+sceneEV.background = new THREE.Color(0x0a1724);
+sceneEV.add(new THREE.HemisphereLight(0x93c5fd, 0x0b1220, 1.0));
+const eKey = new THREE.DirectionalLight(0xdff7ff, 2.4); eKey.position.set(6, 10, 8); sceneEV.add(eKey);
+const stator = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.32, 16, 28), copperMat);
+stator.position.set(-0.6, 1.75, 0); outline(stator, 30); sceneEV.add(stator);
+const rotor = box(1.5, 0.34, 0.55, cyanMat, false, false, 20);
+rotor.position.set(-0.6, 1.75, 0); sceneEV.add(rotor);
+const eGauge = new THREE.Mesh(new THREE.CircleGeometry(1.15, 32), new THREE.MeshBasicMaterial({ map: makeGaugeTexture('ELECTRIC', '#22d3ee', '0 RPM MAX') }));
+eGauge.position.set(2.6, 2.0, -0.5); sceneEV.add(eGauge);
+const eNeedle = box(0.06, 0.85, 0.06, new THREE.MeshBasicMaterial({ color: 0xa3e635 }), false, false, 30);
+eNeedle.position.set(2.6, 2.0, -0.42); sceneEV.add(eNeedle);
+
+const cam = new THREE.PerspectiveCamera(44, W / H, 0.1, 100);
+const camSplit = new THREE.PerspectiveCamera(42, W / (H / 2), 0.1, 80);
+
+function easeInOut(x) {
+  const t = Math.max(0, Math.min(1, x));
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+window.renderAt = function(t) {
+  renderer.setScissorTest(false);
+
+  if (t < 5.5) {
+    // Scene 1: Golden sunset reveal around MH12WJ0021
+    const p = easeInOut(t / 5.5);
+    const ang = -0.58 + p * 0.92;
+    cam.position.set(Math.sin(ang) * 5.8, 1.65 - p * 0.25, Math.cos(ang) * 5.8);
+    cam.lookAt(0, 0.82, 0.4);
+    heroA.wheels.forEach((w) => { w.rotation.x = t * 0.6; });
+    renderer.render(sceneSunset, cam);
+  } else if (t < 11.5) {
+    // Scene 2: X-ray EV powertrain reveal
+    const lt = t - 5.5;
+    const p = easeInOut(lt / 6.0);
+    const ang = -0.85 + p * 1.45;
+    cam.position.set(Math.sin(ang) * 5.8, 2.85 - p * 0.4, Math.cos(ang) * 5.8);
+    cam.lookAt(0, 0.72, 0.2);
+    heroB.motor.rotation.x = t * 14;
+    heroB.cellMat.emissive.setHex(0x06b6d4);
+    heroB.cellMat.emissiveIntensity = 1.4 + Math.sin(t * 7) * 0.4;
+    badgeBat.lookAt(cam.position);
+    heroB.flowPulses.forEach((fp, i) => {
+      const u = (lt * 0.95 + i * 0.1) % 1.0;
+      fp.position.set((i % 2 === 0 ? -0.35 : 0.35), 0.56 + u * 0.2, -0.6 + u * 1.85);
+      fp.material.color.setHex(0x22d3ee); fp.material.emissive.setHex(0x06b6d4);
+    });
+    renderer.render(sceneStudio, cam);
+  } else if (t < 18.0) {
+    // Scene 3: Split-Screen Petrol vs Electric
+    const lt = t - 11.5;
+    const p = Math.min(1, lt / 4.2);
+    renderer.setScissorTest(true);
+
+    // TOP HALF: Petrol Engine (slow RPM climb)
+    renderer.setViewport(0, H / 2, W, H / 2);
+    renderer.setScissor(0, H / 2, W, H / 2);
+    camSplit.position.set(0.6, 2.5, 6.8);
+    camSplit.lookAt(0.6, 1.8, 0);
+    const rpmSpeed = 2.5 + p * 14;
+    pistons.forEach((pis, i) => {
+      pis.position.y = 1.75 + Math.sin(t * rpmSpeed + i * Math.PI * 0.5) * 0.38;
+    });
+    pNeedle.rotation.z = 2.2 - p * 3.4;
+    renderer.render(scenePetrol, camSplit);
+
+    // BOTTOM HALF: Electric Motor (INSTANT max torque!)
+    renderer.setViewport(0, 0, W, H / 2);
+    renderer.setScissor(0, 0, W, H / 2);
+    camSplit.position.set(0.6, 2.3, 6.8);
+    camSplit.lookAt(0.6, 1.8, 0);
+    rotor.rotation.z = -t * 24;
+    const snap = Math.min(1, lt / 0.45);
+    eNeedle.rotation.z = 2.2 - snap * 3.9;
+    renderer.render(sceneEV, camSplit);
+    renderer.setScissorTest(false);
+  } else if (t < 24.0) {
+    // Scene 4: Regenerative Braking (energy reverses!)
+    const lt = t - 18.0;
+    const regen = lt > 2.3;
+    const p = easeInOut(lt / 6.0);
+    cam.position.set(3.4 - p * 1.4, 2.55, 4.6);
+    cam.lookAt(0, 0.58, 0.4);
+    heroB.motor.rotation.x = regen ? t * 4 : t * 18;
+    heroB.cellMat.emissive.setHex(regen ? 0x84cc16 : 0x06b6d4);
+    heroB.cellMat.emissiveIntensity = regen ? (2.0 + Math.sin(t * 10) * 0.5) : 1.4;
+    badgeBat.visible = true;
+    badgeBat.lookAt(cam.position);
+    heroB.flowPulses.forEach((fp, i) => {
+      const u = (lt * 1.1 + i * 0.1) % 1.0;
+      const z = regen ? (1.25 - u * 1.85) : (-0.6 + u * 1.85);
+      fp.position.set((i % 2 === 0 ? -0.35 : 0.35), 0.58, z);
+      fp.material.color.setHex(regen ? 0xa3e635 : 0x22d3ee);
+      fp.material.emissive.setHex(regen ? 0x65a30d : 0x06b6d4);
+    });
+    renderer.render(sceneStudio, cam);
+  } else {
+    // Scene 5: Sunset Finale Payoff
+    const lt = t - 24.0;
+    const p = easeInOut(lt / 6.0);
+    cam.position.set(-1.1 + p * 2.2, 1.5 + p * 0.35, 5.2 + p * 1.4);
+    cam.lookAt(0, 0.85, 0.3);
+    heroA.haloMeshes.forEach((hm) => { hm.emissiveIntensity = 3.2 + Math.sin(t * 8) * 0.7; });
+    renderer.render(sceneSunset, cam);
+  }
+};
+
+window.renderAt(0);
+window.__READY__ = true;
+</script>
+</body>
+</html>
