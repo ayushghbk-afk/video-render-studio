@@ -36,12 +36,11 @@ export function build(THREE) {
     }
   })(0, -2.35, Math.PI / 2, 1.12, 0, null);
 
-  // Dynamic line geometry for all branches
-  const linePos = new Float32Array(segs.length * 2 * 3);
-  const lineGeo = new THREE.BufferGeometry();
-  lineGeo.setAttribute('position', new THREE.BufferAttribute(linePos, 3));
-  const lines = new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: 0xf8fafc }));
-  group.add(lines);
+  // Crisp tapered 3D ink branches (InstancedMesh cylinders avoid GL_LINES SwiftShader+MSAA drop)
+  const branchGeo = new THREE.CylinderGeometry(0.68, 1.0, 1.0, 8);
+  const branchMesh = new THREE.InstancedMesh(branchGeo, new THREE.MeshBasicMaterial({ color: 0xf8fafc }), segs.length);
+  branchMesh.frustumCulled = false;
+  group.add(branchMesh);
 
   // Instanced tip dots
   const dotGeo = new THREE.SphereGeometry(1, 10, 8);
@@ -67,37 +66,36 @@ export function build(THREE) {
   const sparkMeta = Array.from({ length: 36 }, () => ({ a: rnd() * Math.PI * 2, r: 0.6 + rnd() * 1.4, sp: 0.6 + rnd() * 0.8 }));
 
   const M = new THREE.Object3D();
+  const BM = new THREE.Object3D();
   function update(t, localT = 0) {
-    const STEP = 0.16, GROW = 0.22, T0 = 0.15;
+    const STEP = 0.125, GROW = 0.18, T0 = 0.10;
     const tp = T0 + (DEPTH - 1) * STEP + GROW;
     const dt = localT - tp;
     const sway = dt > 0 ? Math.sin(dt * 3.0) * 0.045 * Math.min(1, dt * 3) : 0;
 
     const endpoints = new Map();
     let tipCount = 0;
+    let branchCount = 0;
 
     for (let i = 0; i < segs.length; i++) {
       const s = segs[i];
       const k = Math.min(1, Math.max(0, (localT - (T0 + s.d * STEP)) / GROW));
       const base = s.parent ? endpoints.get(s.parent) : [s.x, s.y];
-      if (k <= 0 || !base) {
-        linePos[i * 6 + 0] = linePos[i * 6 + 3] = 0;
-        linePos[i * 6 + 1] = linePos[i * 6 + 4] = -10;
-        linePos[i * 6 + 2] = linePos[i * 6 + 5] = 0;
-        continue;
-      }
+      if (k <= 0 || !base) continue;
+
       const easeK = 1 - Math.pow(1 - k, 3);
       const a = s.ang + sway * s.d * 0.35;
-      const ex = base[0] + Math.cos(a) * s.len * easeK;
-      const ey = base[1] + Math.sin(a) * s.len * easeK;
+      const segLen = s.len * easeK;
+      const ex = base[0] + Math.cos(a) * segLen;
+      const ey = base[1] + Math.sin(a) * segLen;
       endpoints.set(s, [ex, ey]);
 
-      linePos[i * 6 + 0] = base[0];
-      linePos[i * 6 + 1] = base[1];
-      linePos[i * 6 + 2] = 0;
-      linePos[i * 6 + 3] = ex;
-      linePos[i * 6 + 4] = ey;
-      linePos[i * 6 + 5] = 0;
+      const thick = Math.max(0.0085, 0.046 * Math.pow(0.75, s.d));
+      BM.position.set((base[0] + ex) * 0.5, (base[1] + ey) * 0.5, 0);
+      BM.rotation.set(0, 0, a - Math.PI / 2);
+      BM.scale.set(thick, Math.max(0.001, segLen), thick);
+      BM.updateMatrix();
+      branchMesh.setMatrixAt(branchCount++, BM.matrix);
 
       if (k < 1 || s.d === DEPTH - 1) {
         let rad = Math.max(0.022, 0.085 * Math.pow(0.75, s.d));
@@ -108,7 +106,8 @@ export function build(THREE) {
         tipMesh.setMatrixAt(tipCount++, M.matrix);
       }
     }
-    lineGeo.attributes.position.needsUpdate = true;
+    branchMesh.count = branchCount;
+    branchMesh.instanceMatrix.needsUpdate = true;
     tipMesh.count = tipCount;
     tipMesh.instanceMatrix.needsUpdate = true;
 
