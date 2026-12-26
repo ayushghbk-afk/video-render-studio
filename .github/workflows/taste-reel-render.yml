@@ -1,0 +1,85 @@
+name: taste-reel-render
+
+on:
+  push:
+    branches:
+      - film/termux-taste-reel
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Playwright Chromium and Deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright pillow
+          playwright install --with-deps chromium
+
+      - name: Render 1080x1920 Shard
+        run: |
+          eval "$(python3 -c "import json,math; t=json.load(open('films/termux-taste-reel/timeline.json')); total=int(round(t['totalDuration']*t.get('fps',30))); s=${{ matrix.shard }}; step=math.ceil(total/4); print(f'START={s*step} END={min(total,(s+1)*step)}')")"
+          echo "Rendering shard ${{ matrix.shard }} frames $START .. $END"
+          python3 films/termux-taste-reel/render_taste_reel.py \
+            --width 1080 --height 1920 --bloom --render-only \
+            --start-frame "$START" --end-frame "$END" \
+            --frames-dir films/termux-taste-reel/frames
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: films/termux-taste-reel/frames/frame_*.png
+          retention-days: 1
+
+  assemble:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install QA Deps and Ensure FFmpeg
+        run: |
+          pip install pillow numpy
+          ffmpeg -version || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          merge-multiple: true
+          path: films/termux-taste-reel/frames
+
+      - name: Encode MP4 and Run QA
+        run: |
+          COUNT=$(ls -1 films/termux-taste-reel/frames/frame_*.png | wc -l)
+          echo "Downloaded frame count: $COUNT"
+          test "$COUNT" -ge 770
+          python3 films/termux-taste-reel/render_taste_reel.py \
+            --width 1080 --height 1920 --encode-only \
+            --frames-dir films/termux-taste-reel/frames \
+            --audio films/termux-taste-reel/audio/mix.m4a \
+            --out films/termux-taste-reel/out/termux-taste-reel.mp4
+          cp films/termux-taste-reel/audio/captions.srt films/termux-taste-reel/out/captions.srt
+          python3 tools/qa_video_check.py films/termux-taste-reel/out/termux-taste-reel.mp4 \
+            --expect-width 1080 --expect-height 1920 --expect-fps 30 \
+            --min-dur 25.0 --max-dur 26.2 --require-audio \
+            --json-out films/termux-taste-reel/out/qa-report.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: termux-taste-reel-final
+          path: films/termux-taste-reel/out/
+          retention-days: 3
