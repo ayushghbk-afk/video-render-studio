@@ -1,0 +1,825 @@
+{
+  "voice": "en-US-AndrewNeural",
+  "rate": "+10%",
+  "totalDuration": 25.667,
+  "fps": 30,
+  "segments": [
+    {
+      "id": "s01_hook",
+      "badge": "TERMUX MCP",
+      "title": "NO GPU. NO SORA.",
+      "sub": "100% CODE-DRIVEN 3D",
+      "voice": "No G P U. No video A I.",
+      "caption": "No GPU. No video AI.",
+      "minDur": 1.85,
+      "gapAfter": 0.14,
+      "tStart": 0.08,
+      "tEnd": 2.139,
+      "voDuration": 2.059,
+      "sceneStart": 0.0,
+      "sceneEnd": 2.223
+    },
+    {
+      "id": "s02_mcp",
+      "badge": "45 TOOLS \u00b7 13 PLUGINS",
+      "title": "ONE POCKET SERVER",
+      "sub": "ACA \u00b7 YOUTUBE \u00b7 BROWSER \u00b7 REVERSE-IDE",
+      "voice": "Forty-five tools. Thirteen plugins.",
+      "caption": "Forty-five tools. Thirteen plugins.",
+      "minDur": 2.05,
+      "gapAfter": 0.14,
+      "tStart": 2.279,
+      "tEnd": 4.494,
+      "voDuration": 2.216,
+      "sceneStart": 2.223,
+      "sceneEnd": 4.578
+    },
+    {
+      "id": "s03_studio",
+      "badge": "ANIMATION STUDIO",
+      "title": "92 SKILLS. 15 AGENTS.",
+      "sub": "14 DEPARTMENTS \u00b7 ZERO BLOAT",
+      "voice": "Ninety-two skills. Fifteen agents.",
+      "caption": "Ninety-two skills. Fifteen agents.",
+      "minDur": 2.05,
+      "gapAfter": 0.14,
+      "tStart": 4.634,
+      "tEnd": 6.727,
+      "voDuration": 2.093,
+      "sceneStart": 4.578,
+      "sceneEnd": 6.811
+    },
+    {
+      "id": "s04_taste",
+      "badge": "DAN KOE \u00b7 ART DIRECTION",
+      "title": "TASTE SWITCHES WORLDS",
+      "sub": "NOT ONE CANNED TEMPLATE",
+      "voice": "Slop uses one look. Taste switches worlds.",
+      "caption": "Slop uses one look. Taste switches worlds.",
+      "minDur": 2.55,
+      "gapAfter": 0.12,
+      "tStart": 6.867,
+      "tEnd": 9.281,
+      "voDuration": 2.414,
+      "sceneStart": 6.811,
+      "sceneEnd": 9.369
+    },
+    {
+      "id": "s05_cosmos",
+      "badge": "KURZGESAGT STYLE",
+      "title": "VECTOR COSMOS",
+      "sub": "CEL LIGHTING \u00b7 FLAT SCALE",
+      "voice": "Vector cosmos.",
+      "caption": "Vector cosmos.",
+      "minDur": 1.8,
+      "gapAfter": 0.12,
+      "tStart": 9.417,
+      "tEnd": 10.238,
+      "voDuration": 0.821,
+      "sceneStart": 9.369,
+      "sceneEnd": 11.169
+    },
+    {
+      "id": "s06_voxel",
+      "badge": "MINECRAFT ENGINE",
+      "title": "VOXEL BUILDS",
+      "sub": "16\u00d716 PROCEDURAL PIXELS",
+      "voice": "Voxel builds.",
+      "caption": "Voxel builds.",
+      "minDur": 1.85,
+      "gapAfter": 0.12,
+      "tStart": 11.217,
+      "tEnd": 11.961,
+      "voDuration": 0.744,
+      "sceneStart": 11.169,
+      "sceneEnd": 13.019
+    },
+    {
+      "id": "s07_lowpoly",
+      "badge": "PS1 / LOW-POLY",
+      "title": "RETRO LOW-POLY",
+      "sub": "VERTEX SNAP \u00b7 BAYER DITHER",
+      "voice": "Retro low-poly.",
+      "caption": "Retro low-poly.",
+      "minDur": 1.85,
+      "gapAfter": 0.12,
+      "tStart": 13.067,
+      "tEnd": 13.874,
+      "voDuration": 0.807,
+      "sceneStart": 13.019,
+      "sceneEnd": 14.869
+    },
+    {
+      "id": "s08_threejs",
+      "badge": "THREE.JS DIORAMAS",
+      "title": "SUBSEA THREE.JS",
+      "sub": "PBR MATERIALS \u00b7 99% OCEAN FIBER",
+      "voice": "Subsea Three J S.",
+      "caption": "Subsea Three.js.",
+      "minDur": 1.95,
+      "gapAfter": 0.12,
+      "tStart": 14.917,
+      "tEnd": 16.124,
+      "voDuration": 1.207,
+      "sceneStart": 14.869,
+      "sceneEnd": 16.819
+    },
+    {
+      "id": "s09_glsl",
+      "badge": "SHADER ART + AUDIO",
+      "title": "PURE GLSL MATH",
+      "sub": "RAYMARCHED SDF \u00b7 -14 LUFS",
+      "voice": "Pure G L S L math.",
+      "caption": "Pure GLSL math.",
+      "minDur": 2.15,
+      "gapAfter": 0.24,
+      "tStart": 16.867,
+      "tEnd": 18.055,
+      "voDuration": 1.188,
+      "sceneStart": 16.819,
+      "sceneEnd": 18.921
+    },
+    {
+      "id": "s10_cloud",
+      "badge": "HYBRID CI PIPELINE",
+      "title": "DRAFT PHONE. RENDER CLOUD.",
+      "sub": "3.5 GB TERMUX \u2192 4X MATRIX SHARDS",
+      "voice": "Draft on phone. Render in cloud.",
+      "caption": "Draft on phone. Render in cloud.",
+      "minDur": 2.35,
+      "gapAfter": 0.14,
+      "tStart": 19.017,
+      "tEnd": 20.919,
+      "voDuration": 1.902,
+      "sceneStart": 18.921,
+      "sceneEnd": 21.311
+    },
+    {
+      "id": "s11_qa",
+      "badge": "ZERO-OPENCV QA",
+      "title": "ZERO STOCK. VERIFIED.",
+      "sub": "FFPROBE \u00b7 EBUR128 \u00b7 DHASH PASS",
+      "voice": "Zero stock. Verified.",
+      "caption": "Zero stock. Verified.",
+      "minDur": 2.05,
+      "gapAfter": 0.14,
+      "tStart": 21.367,
+      "tEnd": 23.011,
+      "voDuration": 1.645,
+      "sceneStart": 21.311,
+      "sceneEnd": 23.361
+    },
+    {
+      "id": "s12_loop",
+      "badge": "TERMUX-RUST-MCP",
+      "title": "ONE PHONE. ANY WORLD.",
+      "sub": "CODE AS CINEMA \u00b7 SEAMLESS LOOP",
+      "voice": "One phone. Any world.",
+      "caption": "One phone. Any world.",
+      "minDur": 2.25,
+      "gapAfter": 0.35,
+      "tStart": 23.417,
+      "tEnd": 24.829,
+      "voDuration": 1.413,
+      "sceneStart": 23.361,
+      "sceneEnd": 25.667
+    }
+  ],
+  "wordTokens": [
+    {
+      "text": "No",
+      "startMs": 80,
+      "endMs": 550,
+      "segId": "s01_hook"
+    },
+    {
+      "text": "GPU.",
+      "startMs": 550,
+      "endMs": 1250,
+      "segId": "s01_hook"
+    },
+    {
+      "text": "No",
+      "startMs": 1400,
+      "endMs": 1540,
+      "segId": "s01_hook"
+    },
+    {
+      "text": "video",
+      "startMs": 1540,
+      "endMs": 1890,
+      "segId": "s01_hook"
+    },
+    {
+      "text": "AI.",
+      "startMs": 1890,
+      "endMs": 2080,
+      "segId": "s01_hook"
+    },
+    {
+      "text": "Forty-five",
+      "startMs": 2299,
+      "endMs": 2699,
+      "segId": "s02_mcp"
+    },
+    {
+      "text": "tools.",
+      "startMs": 2789,
+      "endMs": 3169,
+      "segId": "s02_mcp"
+    },
+    {
+      "text": "Thirteen",
+      "startMs": 3679,
+      "endMs": 3999,
+      "segId": "s02_mcp"
+    },
+    {
+      "text": "plugins.",
+      "startMs": 3999,
+      "endMs": 4469,
+      "segId": "s02_mcp"
+    },
+    {
+      "text": "Ninety-two",
+      "startMs": 4634,
+      "endMs": 5254,
+      "segId": "s03_studio"
+    },
+    {
+      "text": "skills.",
+      "startMs": 5254,
+      "endMs": 5434,
+      "segId": "s03_studio"
+    },
+    {
+      "text": "Fifteen",
+      "startMs": 5954,
+      "endMs": 6264,
+      "segId": "s03_studio"
+    },
+    {
+      "text": "agents.",
+      "startMs": 6264,
+      "endMs": 6634,
+      "segId": "s03_studio"
+    },
+    {
+      "text": "Slop",
+      "startMs": 6877,
+      "endMs": 7077,
+      "segId": "s04_taste"
+    },
+    {
+      "text": "uses",
+      "startMs": 7157,
+      "endMs": 7437,
+      "segId": "s04_taste"
+    },
+    {
+      "text": "one",
+      "startMs": 7437,
+      "endMs": 7657,
+      "segId": "s04_taste"
+    },
+    {
+      "text": "look.",
+      "startMs": 7657,
+      "endMs": 7777,
+      "segId": "s04_taste"
+    },
+    {
+      "text": "Taste",
+      "startMs": 8217,
+      "endMs": 8417,
+      "segId": "s04_taste"
+    },
+    {
+      "text": "switches",
+      "startMs": 8497,
+      "endMs": 8837,
+      "segId": "s04_taste"
+    },
+    {
+      "text": "worlds.",
+      "startMs": 8837,
+      "endMs": 9007,
+      "segId": "s04_taste"
+    },
+    {
+      "text": "Vector",
+      "startMs": 9417,
+      "endMs": 9507,
+      "segId": "s05_cosmos"
+    },
+    {
+      "text": "cosmos.",
+      "startMs": 9697,
+      "endMs": 10027,
+      "segId": "s05_cosmos"
+    },
+    {
+      "text": "Voxel",
+      "startMs": 11237,
+      "endMs": 11537,
+      "segId": "s06_voxel"
+    },
+    {
+      "text": "builds.",
+      "startMs": 11537,
+      "endMs": 11937,
+      "segId": "s06_voxel"
+    },
+    {
+      "text": "Retro",
+      "startMs": 13077,
+      "endMs": 13327,
+      "segId": "s07_lowpoly"
+    },
+    {
+      "text": "low-poly.",
+      "startMs": 13327,
+      "endMs": 13697,
+      "segId": "s07_lowpoly"
+    },
+    {
+      "text": "Subsea",
+      "startMs": 14947,
+      "endMs": 15227,
+      "segId": "s08_threejs"
+    },
+    {
+      "text": "Three.js.",
+      "startMs": 15227,
+      "endMs": 15837,
+      "segId": "s08_threejs"
+    },
+    {
+      "text": "Pure",
+      "startMs": 16897,
+      "endMs": 17267,
+      "segId": "s09_glsl"
+    },
+    {
+      "text": "GLSL",
+      "startMs": 17267,
+      "endMs": 17517,
+      "segId": "s09_glsl"
+    },
+    {
+      "text": "math.",
+      "startMs": 17517,
+      "endMs": 17777,
+      "segId": "s09_glsl"
+    },
+    {
+      "text": "Draft",
+      "startMs": 19017,
+      "endMs": 19387,
+      "segId": "s10_cloud"
+    },
+    {
+      "text": "on",
+      "startMs": 19497,
+      "endMs": 19687,
+      "segId": "s10_cloud"
+    },
+    {
+      "text": "phone.",
+      "startMs": 19687,
+      "endMs": 19767,
+      "segId": "s10_cloud"
+    },
+    {
+      "text": "Render",
+      "startMs": 20217,
+      "endMs": 20377,
+      "segId": "s10_cloud"
+    },
+    {
+      "text": "in",
+      "startMs": 20377,
+      "endMs": 20577,
+      "segId": "s10_cloud"
+    },
+    {
+      "text": "cloud.",
+      "startMs": 20577,
+      "endMs": 20777,
+      "segId": "s10_cloud"
+    },
+    {
+      "text": "Zero",
+      "startMs": 21367,
+      "endMs": 21747,
+      "segId": "s11_qa"
+    },
+    {
+      "text": "stock.",
+      "startMs": 21917,
+      "endMs": 21997,
+      "segId": "s11_qa"
+    },
+    {
+      "text": "Verified.",
+      "startMs": 22577,
+      "endMs": 22897,
+      "segId": "s11_qa"
+    },
+    {
+      "text": "One",
+      "startMs": 23417,
+      "endMs": 23697,
+      "segId": "s12_loop"
+    },
+    {
+      "text": "phone.",
+      "startMs": 23697,
+      "endMs": 23877,
+      "segId": "s12_loop"
+    },
+    {
+      "text": "Any",
+      "startMs": 24377,
+      "endMs": 24497,
+      "segId": "s12_loop"
+    },
+    {
+      "text": "world.",
+      "startMs": 24497,
+      "endMs": 24697,
+      "segId": "s12_loop"
+    }
+  ],
+  "captionPages": [
+    {
+      "segId": "s01_hook",
+      "startMs": 80,
+      "endMs": 1950,
+      "tokens": [
+        {
+          "text": "No",
+          "startMs": 80,
+          "endMs": 550,
+          "segId": "s01_hook"
+        },
+        {
+          "text": "GPU.",
+          "startMs": 550,
+          "endMs": 1250,
+          "segId": "s01_hook"
+        },
+        {
+          "text": "No",
+          "startMs": 1400,
+          "endMs": 1540,
+          "segId": "s01_hook"
+        },
+        {
+          "text": "video",
+          "startMs": 1540,
+          "endMs": 1890,
+          "segId": "s01_hook"
+        }
+      ]
+    },
+    {
+      "segId": "s01_hook",
+      "startMs": 1890,
+      "endMs": 2223,
+      "tokens": [
+        {
+          "text": "AI.",
+          "startMs": 1890,
+          "endMs": 2080,
+          "segId": "s01_hook"
+        }
+      ]
+    },
+    {
+      "segId": "s02_mcp",
+      "startMs": 2299,
+      "endMs": 4578,
+      "tokens": [
+        {
+          "text": "Forty-five",
+          "startMs": 2299,
+          "endMs": 2699,
+          "segId": "s02_mcp"
+        },
+        {
+          "text": "tools.",
+          "startMs": 2789,
+          "endMs": 3169,
+          "segId": "s02_mcp"
+        },
+        {
+          "text": "Thirteen",
+          "startMs": 3679,
+          "endMs": 3999,
+          "segId": "s02_mcp"
+        },
+        {
+          "text": "plugins.",
+          "startMs": 3999,
+          "endMs": 4469,
+          "segId": "s02_mcp"
+        }
+      ]
+    },
+    {
+      "segId": "s03_studio",
+      "startMs": 4634,
+      "endMs": 6811,
+      "tokens": [
+        {
+          "text": "Ninety-two",
+          "startMs": 4634,
+          "endMs": 5254,
+          "segId": "s03_studio"
+        },
+        {
+          "text": "skills.",
+          "startMs": 5254,
+          "endMs": 5434,
+          "segId": "s03_studio"
+        },
+        {
+          "text": "Fifteen",
+          "startMs": 5954,
+          "endMs": 6264,
+          "segId": "s03_studio"
+        },
+        {
+          "text": "agents.",
+          "startMs": 6264,
+          "endMs": 6634,
+          "segId": "s03_studio"
+        }
+      ]
+    },
+    {
+      "segId": "s04_taste",
+      "startMs": 6877,
+      "endMs": 7837,
+      "tokens": [
+        {
+          "text": "Slop",
+          "startMs": 6877,
+          "endMs": 7077,
+          "segId": "s04_taste"
+        },
+        {
+          "text": "uses",
+          "startMs": 7157,
+          "endMs": 7437,
+          "segId": "s04_taste"
+        },
+        {
+          "text": "one",
+          "startMs": 7437,
+          "endMs": 7657,
+          "segId": "s04_taste"
+        },
+        {
+          "text": "look.",
+          "startMs": 7657,
+          "endMs": 7777,
+          "segId": "s04_taste"
+        }
+      ]
+    },
+    {
+      "segId": "s04_taste",
+      "startMs": 8217,
+      "endMs": 9369,
+      "tokens": [
+        {
+          "text": "Taste",
+          "startMs": 8217,
+          "endMs": 8417,
+          "segId": "s04_taste"
+        },
+        {
+          "text": "switches",
+          "startMs": 8497,
+          "endMs": 8837,
+          "segId": "s04_taste"
+        },
+        {
+          "text": "worlds.",
+          "startMs": 8837,
+          "endMs": 9007,
+          "segId": "s04_taste"
+        }
+      ]
+    },
+    {
+      "segId": "s05_cosmos",
+      "startMs": 9417,
+      "endMs": 11169,
+      "tokens": [
+        {
+          "text": "Vector",
+          "startMs": 9417,
+          "endMs": 9507,
+          "segId": "s05_cosmos"
+        },
+        {
+          "text": "cosmos.",
+          "startMs": 9697,
+          "endMs": 10027,
+          "segId": "s05_cosmos"
+        }
+      ]
+    },
+    {
+      "segId": "s06_voxel",
+      "startMs": 11237,
+      "endMs": 13019,
+      "tokens": [
+        {
+          "text": "Voxel",
+          "startMs": 11237,
+          "endMs": 11537,
+          "segId": "s06_voxel"
+        },
+        {
+          "text": "builds.",
+          "startMs": 11537,
+          "endMs": 11937,
+          "segId": "s06_voxel"
+        }
+      ]
+    },
+    {
+      "segId": "s07_lowpoly",
+      "startMs": 13077,
+      "endMs": 14869,
+      "tokens": [
+        {
+          "text": "Retro",
+          "startMs": 13077,
+          "endMs": 13327,
+          "segId": "s07_lowpoly"
+        },
+        {
+          "text": "low-poly.",
+          "startMs": 13327,
+          "endMs": 13697,
+          "segId": "s07_lowpoly"
+        }
+      ]
+    },
+    {
+      "segId": "s08_threejs",
+      "startMs": 14947,
+      "endMs": 16819,
+      "tokens": [
+        {
+          "text": "Subsea",
+          "startMs": 14947,
+          "endMs": 15227,
+          "segId": "s08_threejs"
+        },
+        {
+          "text": "Three.js.",
+          "startMs": 15227,
+          "endMs": 15837,
+          "segId": "s08_threejs"
+        }
+      ]
+    },
+    {
+      "segId": "s09_glsl",
+      "startMs": 16897,
+      "endMs": 18921,
+      "tokens": [
+        {
+          "text": "Pure",
+          "startMs": 16897,
+          "endMs": 17267,
+          "segId": "s09_glsl"
+        },
+        {
+          "text": "GLSL",
+          "startMs": 17267,
+          "endMs": 17517,
+          "segId": "s09_glsl"
+        },
+        {
+          "text": "math.",
+          "startMs": 17517,
+          "endMs": 17777,
+          "segId": "s09_glsl"
+        }
+      ]
+    },
+    {
+      "segId": "s10_cloud",
+      "startMs": 19017,
+      "endMs": 20437,
+      "tokens": [
+        {
+          "text": "Draft",
+          "startMs": 19017,
+          "endMs": 19387,
+          "segId": "s10_cloud"
+        },
+        {
+          "text": "on",
+          "startMs": 19497,
+          "endMs": 19687,
+          "segId": "s10_cloud"
+        },
+        {
+          "text": "phone.",
+          "startMs": 19687,
+          "endMs": 19767,
+          "segId": "s10_cloud"
+        },
+        {
+          "text": "Render",
+          "startMs": 20217,
+          "endMs": 20377,
+          "segId": "s10_cloud"
+        }
+      ]
+    },
+    {
+      "segId": "s10_cloud",
+      "startMs": 20377,
+      "endMs": 21311,
+      "tokens": [
+        {
+          "text": "in",
+          "startMs": 20377,
+          "endMs": 20577,
+          "segId": "s10_cloud"
+        },
+        {
+          "text": "cloud.",
+          "startMs": 20577,
+          "endMs": 20777,
+          "segId": "s10_cloud"
+        }
+      ]
+    },
+    {
+      "segId": "s11_qa",
+      "startMs": 21367,
+      "endMs": 23361,
+      "tokens": [
+        {
+          "text": "Zero",
+          "startMs": 21367,
+          "endMs": 21747,
+          "segId": "s11_qa"
+        },
+        {
+          "text": "stock.",
+          "startMs": 21917,
+          "endMs": 21997,
+          "segId": "s11_qa"
+        },
+        {
+          "text": "Verified.",
+          "startMs": 22577,
+          "endMs": 22897,
+          "segId": "s11_qa"
+        }
+      ]
+    },
+    {
+      "segId": "s12_loop",
+      "startMs": 23417,
+      "endMs": 25667,
+      "tokens": [
+        {
+          "text": "One",
+          "startMs": 23417,
+          "endMs": 23697,
+          "segId": "s12_loop"
+        },
+        {
+          "text": "phone.",
+          "startMs": 23697,
+          "endMs": 23877,
+          "segId": "s12_loop"
+        },
+        {
+          "text": "Any",
+          "startMs": 24377,
+          "endMs": 24497,
+          "segId": "s12_loop"
+        },
+        {
+          "text": "world.",
+          "startMs": 24497,
+          "endMs": 24697,
+          "segId": "s12_loop"
+        }
+      ]
+    }
+  ]
+}

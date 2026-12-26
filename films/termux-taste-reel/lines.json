@@ -1,0 +1,122 @@
+[
+  {
+    "id": "s01_hook",
+    "badge": "TERMUX MCP",
+    "title": "NO GPU. NO SORA.",
+    "sub": "100% CODE-DRIVEN 3D",
+    "voice": "No G P U. No video A I.",
+    "caption": "No GPU. No video AI.",
+    "minDur": 1.85,
+    "gapAfter": 0.14
+  },
+  {
+    "id": "s02_mcp",
+    "badge": "45 TOOLS · 13 PLUGINS",
+    "title": "ONE POCKET SERVER",
+    "sub": "ACA · YOUTUBE · BROWSER · REVERSE-IDE",
+    "voice": "Forty-five tools. Thirteen plugins.",
+    "caption": "Forty-five tools. Thirteen plugins.",
+    "minDur": 2.05,
+    "gapAfter": 0.14
+  },
+  {
+    "id": "s03_studio",
+    "badge": "ANIMATION STUDIO",
+    "title": "92 SKILLS. 15 AGENTS.",
+    "sub": "14 DEPARTMENTS · ZERO BLOAT",
+    "voice": "Ninety-two skills. Fifteen agents.",
+    "caption": "Ninety-two skills. Fifteen agents.",
+    "minDur": 2.05,
+    "gapAfter": 0.14
+  },
+  {
+    "id": "s04_taste",
+    "badge": "DAN KOE · ART DIRECTION",
+    "title": "TASTE SWITCHES WORLDS",
+    "sub": "NOT ONE CANNED TEMPLATE",
+    "voice": "Slop uses one look. Taste switches worlds.",
+    "caption": "Slop uses one look. Taste switches worlds.",
+    "minDur": 2.55,
+    "gapAfter": 0.12
+  },
+  {
+    "id": "s05_cosmos",
+    "badge": "KURZGESAGT STYLE",
+    "title": "VECTOR COSMOS",
+    "sub": "CEL LIGHTING · FLAT SCALE",
+    "voice": "Vector cosmos.",
+    "caption": "Vector cosmos.",
+    "minDur": 1.80,
+    "gapAfter": 0.12
+  },
+  {
+    "id": "s06_voxel",
+    "badge": "MINECRAFT ENGINE",
+    "title": "VOXEL BUILDS",
+    "sub": "16×16 PROCEDURAL PIXELS",
+    "voice": "Voxel builds.",
+    "caption": "Voxel builds.",
+    "minDur": 1.85,
+    "gapAfter": 0.12
+  },
+  {
+    "id": "s07_lowpoly",
+    "badge": "PS1 / LOW-POLY",
+    "title": "RETRO LOW-POLY",
+    "sub": "VERTEX SNAP · BAYER DITHER",
+    "voice": "Retro low-poly.",
+    "caption": "Retro low-poly.",
+    "minDur": 1.85,
+    "gapAfter": 0.12
+  },
+  {
+    "id": "s08_threejs",
+    "badge": "THREE.JS DIORAMAS",
+    "title": "SUBSEA THREE.JS",
+    "sub": "PBR MATERIALS · 99% OCEAN FIBER",
+    "voice": "Subsea Three J S.",
+    "caption": "Subsea Three.js.",
+    "minDur": 1.95,
+    "gapAfter": 0.12
+  },
+  {
+    "id": "s09_glsl",
+    "badge": "SHADER ART + AUDIO",
+    "title": "PURE GLSL MATH",
+    "sub": "RAYMARCHED SDF · -14 LUFS",
+    "voice": "Pure G L S L math.",
+    "caption": "Pure GLSL math.",
+    "minDur": 2.15,
+    "gapAfter": 0.24
+  },
+  {
+    "id": "s10_cloud",
+    "badge": "HYBRID CI PIPELINE",
+    "title": "DRAFT PHONE. RENDER CLOUD.",
+    "sub": "3.5 GB TERMUX → 4X MATRIX SHARDS",
+    "voice": "Draft on phone. Render in cloud.",
+    "caption": "Draft on phone. Render in cloud.",
+    "minDur": 2.35,
+    "gapAfter": 0.14
+  },
+  {
+    "id": "s11_qa",
+    "badge": "ZERO-OPENCV QA",
+    "title": "ZERO STOCK. VERIFIED.",
+    "sub": "FFPROBE · EBUR128 · DHASH PASS",
+    "voice": "Zero stock. Verified.",
+    "caption": "Zero stock. Verified.",
+    "minDur": 2.05,
+    "gapAfter": 0.14
+  },
+  {
+    "id": "s12_loop",
+    "badge": "TERMUX-RUST-MCP",
+    "title": "ONE PHONE. ANY WORLD.",
+    "sub": "CODE AS CINEMA · SEAMLESS LOOP",
+    "voice": "One phone. Any world.",
+    "caption": "One phone. Any world.",
+    "minDur": 2.25,
+    "gapAfter": 0.35
+  }
+]
