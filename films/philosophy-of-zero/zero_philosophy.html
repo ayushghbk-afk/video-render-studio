@@ -88,7 +88,7 @@ function makeGlyphTex(text, fg = "#f8fafc", sub = "", border = null, w = 512, h 
   }
   ctx.fillStyle = fg;
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.font = `800 ${Math.round(h * (sub ? 0.34 : 0.56))}px system-ui, -apple-system, sans-serif`;
+  ctx.font = `800 ${Math.round(h * (sub ? 0.28 : 0.36))}px system-ui, -apple-system, sans-serif`;
   ctx.fillText(text, w / 2, sub ? h * 0.40 : h * 0.52);
   if (sub) {
     ctx.fillStyle = "#d4af37";
