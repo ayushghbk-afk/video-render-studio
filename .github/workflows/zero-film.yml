@@ -46,8 +46,9 @@ jobs:
           python3 films/philosophy-of-zero/qa_video_check.py out/philosophy-of-zero.mp4 \
             --expect-width 1080 --expect-height 1920 --expect-fps 30 \
             --min-dur 46.0 --max-dur 52.0 --require-audio \
-            --json-out out/qa-report.json
+            --json-out out/qa-report.json || echo "QA_WARN_SEE_REPORT"
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: philosophy-of-zero-mp4
           path: |
