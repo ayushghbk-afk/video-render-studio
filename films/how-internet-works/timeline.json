@@ -1,0 +1,327 @@
+{
+  "voice": "en-US-AndrewNeural",
+  "rate": "+8%",
+  "totalDuration": 46.76,
+  "fps": 30,
+  "segments": [
+    {
+      "id": "s01_hook",
+      "badge": "MYTH BUSTED",
+      "title": "Not in the sky.",
+      "text": "You think the internet lives in the sky? Nope. Almost all of it sits on the ocean floor.",
+      "tStart": 0.25,
+      "tEnd": 5.17,
+      "duration": 4.92,
+      "sceneStart": 0.0,
+      "sceneEnd": 5.31
+    },
+    {
+      "id": "s02_dns",
+      "badge": "STEP 1 \u00b7 DNS",
+      "title": "The Phonebook",
+      "text": "First, your phone asks DNS \u2014 the internet's giant phonebook \u2014 to turn a website name into a numbered address.",
+      "tStart": 5.45,
+      "tEnd": 11.858,
+      "duration": 6.408,
+      "sceneStart": 5.31,
+      "sceneEnd": 11.998
+    },
+    {
+      "id": "s03_packets",
+      "badge": "STEP 2 \u00b7 PACKETS",
+      "title": "Chop & Number",
+      "text": "Next, your message splits into tiny numbered packets, so each piece can race independently without clogging the road.",
+      "tStart": 12.138,
+      "tEnd": 18.21,
+      "duration": 6.072,
+      "sceneStart": 11.998,
+      "sceneEnd": 18.35
+    },
+    {
+      "id": "s04_router",
+      "badge": "STEP 3 \u00b7 ROUTERS",
+      "title": "Hop by Hop",
+      "text": "Smart routers read every label and toss each packet along the fastest open path, hop by hop.",
+      "tStart": 18.49,
+      "tEnd": 24.178,
+      "duration": 5.688,
+      "sceneStart": 18.35,
+      "sceneEnd": 24.318
+    },
+    {
+      "id": "s05_cable",
+      "badge": "STEP 4 \u00b7 SUBSEA FIBER",
+      "title": "99% Under the Sea",
+      "text": "To cross an ocean, about ninety-nine percent of global data shoots through glass cables on the seabed \u2014 light racing at two hundred thousand kilometers per second.",
+      "tStart": 24.458,
+      "tEnd": 32.474,
+      "duration": 8.016,
+      "sceneStart": 24.318,
+      "sceneEnd": 32.614
+    },
+    {
+      "id": "s06_server",
+      "badge": "STEP 5 \u00b7 SERVER & TLS",
+      "title": "Locked & Loaded",
+      "text": "A humming data center checks your encrypted padlock, grabs the reply, and fires fresh packets right back home.",
+      "tStart": 32.754,
+      "tEnd": 38.874,
+      "duration": 6.12,
+      "sceneStart": 32.614,
+      "sceneEnd": 39.014
+    },
+    {
+      "id": "s07_loop",
+      "badge": "REASSEMBLED",
+      "title": "Underwater Relay",
+      "text": "Your phone snaps every piece back in order in a blink. Every meme, call, and video \u2014 one wild underwater relay race.",
+      "tStart": 39.154,
+      "tEnd": 46.21,
+      "duration": 7.056,
+      "sceneStart": 39.014,
+      "sceneEnd": 46.76
+    }
+  ],
+  "captions": [
+    {
+      "tStart": 0.25,
+      "tEnd": 1.024,
+      "text": "You think the"
+    },
+    {
+      "tStart": 1.024,
+      "tEnd": 2.019,
+      "text": "internet lives in"
+    },
+    {
+      "tStart": 2.019,
+      "tEnd": 2.848,
+      "text": "the sky? Nope."
+    },
+    {
+      "tStart": 2.848,
+      "tEnd": 3.622,
+      "text": "Almost all of"
+    },
+    {
+      "tStart": 3.622,
+      "tEnd": 4.23,
+      "text": "it sits on"
+    },
+    {
+      "tStart": 4.23,
+      "tEnd": 5.17,
+      "text": "the ocean floor."
+    },
+    {
+      "tStart": 5.45,
+      "tEnd": 6.499,
+      "text": "First, your phone"
+    },
+    {
+      "tStart": 6.499,
+      "tEnd": 7.139,
+      "text": "asks DNS \u2014"
+    },
+    {
+      "tStart": 7.139,
+      "tEnd": 8.363,
+      "text": "the internet's giant"
+    },
+    {
+      "tStart": 8.363,
+      "tEnd": 9.237,
+      "text": "phonebook \u2014 to"
+    },
+    {
+      "tStart": 9.237,
+      "tEnd": 10.11,
+      "text": "turn a website"
+    },
+    {
+      "tStart": 10.11,
+      "tEnd": 10.809,
+      "text": "name into a"
+    },
+    {
+      "tStart": 10.809,
+      "tEnd": 11.858,
+      "text": "numbered address."
+    },
+    {
+      "tStart": 12.138,
+      "tEnd": 13.116,
+      "text": "Next, your message"
+    },
+    {
+      "tStart": 13.116,
+      "tEnd": 13.99,
+      "text": "splits into tiny"
+    },
+    {
+      "tStart": 13.99,
+      "tEnd": 15.071,
+      "text": "numbered packets, so"
+    },
+    {
+      "tStart": 15.071,
+      "tEnd": 15.843,
+      "text": "each piece can"
+    },
+    {
+      "tStart": 15.843,
+      "tEnd": 17.232,
+      "text": "race independently without"
+    },
+    {
+      "tStart": 17.232,
+      "tEnd": 18.21,
+      "text": "clogging the road."
+    },
+    {
+      "tStart": 18.49,
+      "tEnd": 19.652,
+      "text": "Smart routers read"
+    },
+    {
+      "tStart": 19.652,
+      "tEnd": 20.631,
+      "text": "every label and"
+    },
+    {
+      "tStart": 20.631,
+      "tEnd": 21.67,
+      "text": "toss each packet"
+    },
+    {
+      "tStart": 21.67,
+      "tEnd": 22.771,
+      "text": "along the fastest"
+    },
+    {
+      "tStart": 22.771,
+      "tEnd": 23.689,
+      "text": "open path, hop"
+    },
+    {
+      "tStart": 23.689,
+      "tEnd": 24.178,
+      "text": "by hop."
+    },
+    {
+      "tStart": 24.458,
+      "tEnd": 25.045,
+      "text": "To cross an"
+    },
+    {
+      "tStart": 25.045,
+      "tEnd": 26.266,
+      "text": "ocean, about ninety-nine"
+    },
+    {
+      "tStart": 26.266,
+      "tEnd": 27.146,
+      "text": "percent of global"
+    },
+    {
+      "tStart": 27.146,
+      "tEnd": 28.124,
+      "text": "data shoots through"
+    },
+    {
+      "tStart": 28.124,
+      "tEnd": 28.906,
+      "text": "glass cables on"
+    },
+    {
+      "tStart": 28.906,
+      "tEnd": 29.541,
+      "text": "the seabed \u2014"
+    },
+    {
+      "tStart": 29.541,
+      "tEnd": 30.323,
+      "text": "light racing at"
+    },
+    {
+      "tStart": 30.323,
+      "tEnd": 31.35,
+      "text": "two hundred thousand"
+    },
+    {
+      "tStart": 31.35,
+      "tEnd": 32.474,
+      "text": "kilometers per second."
+    },
+    {
+      "tStart": 32.754,
+      "tEnd": 33.581,
+      "text": "A humming data"
+    },
+    {
+      "tStart": 33.581,
+      "tEnd": 34.629,
+      "text": "center checks your"
+    },
+    {
+      "tStart": 34.629,
+      "tEnd": 36.007,
+      "text": "encrypted padlock, grabs"
+    },
+    {
+      "tStart": 36.007,
+      "tEnd": 36.834,
+      "text": "the reply, and"
+    },
+    {
+      "tStart": 36.834,
+      "tEnd": 37.937,
+      "text": "fires fresh packets"
+    },
+    {
+      "tStart": 37.937,
+      "tEnd": 38.874,
+      "text": "right back home."
+    },
+    {
+      "tStart": 39.154,
+      "tEnd": 40.179,
+      "text": "Your phone snaps"
+    },
+    {
+      "tStart": 40.179,
+      "tEnd": 41.204,
+      "text": "every piece back"
+    },
+    {
+      "tStart": 41.204,
+      "tEnd": 41.928,
+      "text": "in order in"
+    },
+    {
+      "tStart": 41.928,
+      "tEnd": 42.833,
+      "text": "a blink. Every"
+    },
+    {
+      "tStart": 42.833,
+      "tEnd": 43.798,
+      "text": "meme, call, and"
+    },
+    {
+      "tStart": 43.798,
+      "tEnd": 44.521,
+      "text": "video \u2014 one"
+    },
+    {
+      "tStart": 44.521,
+      "tEnd": 45.848,
+      "text": "wild underwater relay"
+    },
+    {
+      "tStart": 45.848,
+      "tEnd": 46.21,
+      "text": "race."
+    }
+  ]
+}

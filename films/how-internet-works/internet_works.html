@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>How the Internet Actually Works</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #ede4d3; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from "three";
+
+const params = new URLSearchParams(location.search);
+const W = parseInt(params.get("w") || "1080", 10);
+const H = parseInt(params.get("h") || "1920", 10);
+const FPS = 30;
+const DUR = 46.76;
+
+window.__STUDIO_META__ = { width: W, height: H, fps: FPS, durationSec: DUR, title: "How the Internet Actually Works" };
+window.__READY__ = false;
+
+// Exact voice-locked scene boundaries (from edge-tts timeline.json)
+const T = {
+  s1: [0.00, 5.31],
+  s2: [5.31, 12.00],
+  s3: [12.00, 18.35],
+  s4: [18.35, 24.32],
+  s5: [24.32, 32.61],
+  s6: [32.61, 39.01],
+  s7: [39.01, 46.76],
+};
+
+// Math helpers (100% deterministic, zero Math.random in renderAt)
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => { const x = clamp(t); return x * x * (3 - 2 * x); };
+const easeOutBack = (t) => {
+  const x = clamp(t); const c1 = 1.70158; const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+};
+const easeInOutCubic = (t) => { const x = clamp(t); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const range = (t, a, b) => clamp((t - a) / Math.max(0.001, b - a));
+const vFovFromHFov = (hDeg, aspect) => (2 * Math.atan(Math.tan((hDeg * Math.PI) / 360) / aspect) * 180) / Math.PI;
+const squashScale = (amt) => {
+  const sy = Math.max(0.62, Math.min(1.52, 1 + amt));
+  const sxz = 1 / Math.sqrt(sy);
+  return [sxz, sy, sxz];
+};
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// Renderer (studio rules: SRGBColorSpace + ACESFilmic + preserveDrawingBuffer)
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+renderer.setSize(W, H, false);
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.domElement.style.width = W + "px";
+renderer.domElement.style.height = H + "px";
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#efe6d5");
+scene.fog = new THREE.Fog("#efe6d5", 22, 62);
+
+const camera = new THREE.PerspectiveCamera(vFovFromHFov(38, W / H), W / H, 0.1, 140);
+
+// Stylized color-separated 3-point lighting (1 shadow-casting key light for CPU speed)
+const hemi = new THREE.HemisphereLight("#d8ecff", "#caa784", 0.95);
+scene.add(hemi);
+
+const keyLight = new THREE.DirectionalLight("#fff2d6", 2.4);
+keyLight.position.set(8, 16, 10);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(1024, 1024);
+keyLight.shadow.camera.near = 1;
+keyLight.shadow.camera.far = 45;
+keyLight.shadow.camera.left = -12;
+keyLight.shadow.camera.right = 12;
+keyLight.shadow.camera.top = 12;
+keyLight.shadow.camera.bottom = -12;
+keyLight.shadow.bias = -0.0006;
+keyLight.shadow.normalBias = 0.02;
+scene.add(keyLight);
+scene.add(keyLight.target);
+
+const rimLight = new THREE.DirectionalLight("#bfe7ff", 1.15);
+rimLight.position.set(-10, 9, -12);
+scene.add(rimLight);
+
+// Canvas texture helpers
+function makeLabelTex(bg, fg, title, sub = "", w = 512, h = 256, border = null) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+  if (border) {
+    ctx.strokeStyle = border; ctx.lineWidth = 14;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+  }
+  ctx.fillStyle = fg;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = `900 ${Math.round(h * (sub ? 0.28 : 0.38))}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(title, w / 2, sub ? h * 0.40 : h * 0.50);
+  if (sub) {
+    ctx.font = `700 ${Math.round(h * 0.16)}px monospace`;
+    ctx.globalAlpha = 0.85;
+    ctx.fillText(sub, w / 2, h * 0.72);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function makePhotoTex() {
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext("2d");
+  // Cute stylized sunset mountain + smiling sun "meme/photo" tile (original graphic)
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, "#59b5ff"); g.addColorStop(0.6, "#ffd28a"); g.addColorStop(1, "#ff936b");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
+  ctx.fillStyle = "#fff6c7"; ctx.beginPath(); ctx.arc(365, 145, 62, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#2b4257"; ctx.beginPath(); ctx.moveTo(0, 390); ctx.lineTo(170, 210); ctx.lineTo(320, 390); ctx.fill();
+  ctx.fillStyle = "#1d2d3d"; ctx.beginPath(); ctx.moveTo(190, 420); ctx.lineTo(355, 235); ctx.lineTo(520, 420); ctx.fill();
+  ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(136, 248); ctx.lineTo(170, 210); ctx.lineTo(202, 250); ctx.lineTo(172, 238); ctx.fill();
+  // Cute white wave/water strip + border
+  ctx.fillStyle = "#28a99e"; ctx.fillRect(0, 390, 512, 122);
+  ctx.fillStyle = "#fff"; ctx.font = "900 44px system-ui, sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("HI! :)", 256, 466);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeWoodTex() {
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#d9b086"; ctx.fillRect(0, 0, 512, 512);
+  const rng = mulberry32(7);
+  for (let i = 0; i < 60; i++) {
+    ctx.fillStyle = rng() > 0.5 ? "rgba(165,112,68,0.16)" : "rgba(255,232,204,0.14)";
+    ctx.fillRect(0, rng() * 512, 512, 3 + rng() * 10);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeWaterCausticsTex() {
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#0e6f8c"; ctx.fillRect(0, 0, 512, 512);
+  const rng = mulberry32(99);
+  ctx.strokeStyle = "rgba(160, 248, 255, 0.35)"; ctx.lineWidth = 4;
+  for (let i = 0; i < 28; i++) {
+    ctx.beginPath();
+    ctx.ellipse(rng() * 512, rng() * 512, 35 + rng() * 65, 18 + rng() * 32, rng() * 3, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Reusable material helpers
+const mat = (color, roughness = 0.72, metalness = 0.05, opts = {}) =>
+  new THREE.MeshStandardMaterial({ color, roughness, metalness, ...opts });
+
+function roundedBox(w, h, d, r = 0.08, s = 2) {
+  const shape = new THREE.Shape();
+  const hw = w / 2 - r, hh = h / 2 - r;
+  shape.moveTo(-hw, -h / 2);
+  shape.lineTo(hw, -h / 2);
+  shape.quadraticCurveTo(w / 2, -h / 2, w / 2, -hh);
+  shape.lineTo(w / 2, hh);
+  shape.quadraticCurveTo(w / 2, h / 2, hw, h / 2);
+  shape.lineTo(-hw, h / 2);
+  shape.quadraticCurveTo(-w / 2, h / 2, -w / 2, hh);
+  shape.lineTo(-w / 2, -hh);
+  shape.quadraticCurveTo(-w / 2, -h / 2, -hw, -h / 2);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: true, bevelThickness: r * 0.55, bevelSize: r * 0.55, bevelSegments: s });
+  geo.center();
+  return geo;
+}
+
+// Reusable cute Data Packet mascot (NOT Nova!)
+function makePacket(label, colorHex) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(roundedBox(0.72, 0.72, 0.54, 0.11, 2), mat(colorHex, 0.35, 0.08, { emissive: colorHex, emissiveIntensity: 0.12 }));
+  body.castShadow = true; body.receiveShadow = true;
+  g.add(body);
+
+  // Crisp top label stripe
+  const tagTex = makeLabelTex("#ffffff", "#1e293b", label, "", 256, 128);
+  const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.22), new THREE.MeshBasicMaterial({ map: tagTex }));
+  tag.position.set(0, 0.17, 0.34);
+  g.add(tag);
+
+  // Expressive eyes
+  const eyeGeo = new THREE.SphereGeometry(0.068, 14, 14);
+  const eyeMat = mat("#162033", 0.15, 0.0);
+  const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+  const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+  eyeL.position.set(-0.14, -0.06, 0.33);
+  eyeR.position.set(0.14, -0.06, 0.33);
+  g.add(eyeL, eyeR);
+
+  // Glossy eye catchlights
+  const glintGeo = new THREE.SphereGeometry(0.022, 8, 8);
+  const glintMat = new THREE.MeshBasicMaterial({ color: "#ffffff" });
+  const glL = new THREE.Mesh(glintGeo, glintMat); glL.position.set(-0.118, -0.04, 0.385);
+  const glR = new THREE.Mesh(glintGeo, glintMat); glR.position.set(0.162, -0.04, 0.385);
+  g.add(glL, glR);
+
+  // Tiny cheeks
+  const cheekGeo = new THREE.CircleGeometry(0.048, 12);
+  const cheekMat = new THREE.MeshBasicMaterial({ color: "#ff99aa", transparent: true, opacity: 0.65 });
+  const cL = new THREE.Mesh(cheekGeo, cheekMat); cL.position.set(-0.22, -0.14, 0.34);
+  const cR = new THREE.Mesh(cheekGeo, cheekMat); cR.position.set(0.22, -0.14, 0.34);
+  g.add(cL, cR);
+
+  g.userData = { eyeL, eyeR, glL, glR, body };
+  return g;
+}
+
+function updatePacketBlink(pkt, t, seedOffset = 0) {
+  const cyc = (t + seedOffset) % 3.4;
+  const blink = (cyc > 3.22 && cyc < 3.34) ? 0.15 : 1.0;
+  pkt.userData.eyeL.scale.y = blink;
+  pkt.userData.eyeR.scale.y = blink;
+  pkt.userData.glL.visible = blink > 0.5;
+  pkt.userData.glR.visible = blink > 0.5;
+}
+
+// Dust puff VFX helper (pure function of dt = t - tSpawn)
+function makePuffCluster(colorHex = "#fff4df", count = 8) {
+  const grp = new THREE.Group();
+  const puffs = [];
+  const rng = mulberry32(31);
+  for (let i = 0; i < count; i++) {
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.18, 0), mat(colorHex, 0.9, 0.0));
+    const ang = (i / count) * Math.PI * 2 + rng() * 0.4;
+    m.userData = { dx: Math.cos(ang), dz: Math.sin(ang), speed: 0.9 + rng() * 0.8, rise: 0.5 + rng() * 0.7 };
+    grp.add(m); puffs.push(m);
+  }
+  grp.userData.update = (dt) => {
+    if (dt < 0 || dt > 0.75) { grp.visible = false; return; }
+    grp.visible = true;
+    const p = dt / 0.75;
+    const s = Math.sin(p * Math.PI) * 1.15;
+    for (const m of puffs) {
+      m.position.set(m.userData.dx * p * m.userData.speed * 1.1, p * m.userData.rise, m.userData.dz * p * m.userData.speed * 0.8);
+      m.scale.setScalar(Math.max(0.001, s));
+    }
+  };
+  return grp;
+}
+
+// =====================================================================
+// STAGE 1 & 7 (x = 0): WARM PHONE DESK ISLAND
+// =====================================================================
+const stageDesk = new THREE.Group();
+stageDesk.position.set(0, 0, 0);
+scene.add(stageDesk);
+
+const deskTop = new THREE.Mesh(roundedBox(7.2, 0.45, 5.2, 0.14), new THREE.MeshStandardMaterial({ map: makeWoodTex(), roughness: 0.65, metalness: 0.04 }));
+deskTop.position.set(0, -0.25, 0); deskTop.receiveShadow = true; deskTop.castShadow = true;
+stageDesk.add(deskTop);
+
+// Soft rounded pedestal under desk
+const deskBase = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.0, 1.4, 24), mat("#dfd0b8", 0.82));
+deskBase.position.set(0, -1.15, 0); deskBase.receiveShadow = true;
+stageDesk.add(deskBase);
+
+// Cute coffee mug + potted succulent (warm tactile storytelling)
+const mug = new THREE.Group();
+const mugBody = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.38, 0.76, 20), mat("#e86f51", 0.25, 0.05));
+mugBody.castShadow = true; mug.add(mugBody);
+const mugHandle = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 10, 20, Math.PI), mat("#e86f51", 0.25));
+mugHandle.rotation.z = -Math.PI / 2; mugHandle.position.set(0.38, 0, 0); mug.add(mugHandle);
+mug.position.set(-2.15, 0.38, -0.75);
+stageDesk.add(mug);
+
+const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.28, 0.52, 16), mat("#f4e8d6", 0.75));
+pot.position.set(2.15, 0.26, -0.85); pot.castShadow = true; stageDesk.add(pot);
+for (let i = 0; i < 6; i++) {
+  const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 7), mat(i % 2 ? "#3aa17e" : "#2f8669", 0.65));
+  const a = (i / 6) * Math.PI * 2;
+  leaf.position.set(2.15 + Math.cos(a) * 0.14, 0.66, -0.85 + Math.sin(a) * 0.14);
+  leaf.rotation.set(Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45);
+  stageDesk.add(leaf);
+}
+
+// Hero chunky smartphone
+const phone = new THREE.Group();
+phone.position.set(0, 1.55, 0);
+stageDesk.add(phone);
+
+const phoneBody = new THREE.Mesh(roundedBox(1.85, 3.25, 0.22, 0.20, 3), mat("#243040", 0.28, 0.45));
+phoneBody.castShadow = true; phone.add(phoneBody);
+const screenBg = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 2.95), new THREE.MeshBasicMaterial({ color: "#faf6ef" }));
+screenBg.position.set(0, 0, 0.18); phone.add(screenBg);
+
+const photoTex = makePhotoTex();
+const phonePhoto = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 1.36), new THREE.MeshBasicMaterial({ map: photoTex }));
+phonePhoto.position.set(0, 0.48, 0.19); phone.add(phonePhoto);
+
+const sendBtnTex = makeLabelTex("#ff6b57", "#ffffff", "SEND", "", 384, 128);
+const sendBtn = new THREE.Mesh(new THREE.PlaneGeometry(1.22, 0.38), new THREE.MeshBasicMaterial({ map: sendBtnTex }));
+sendBtn.position.set(0, -0.68, 0.19); phone.add(sendBtn);
+
+// Subtle cloud puff prop above phone (gets crossed out visually in hook!)
+const mythCloud = new THREE.Group();
+for (const [cx, cy, r] of [[-0.55, 0, 0.42], [0, 0.22, 0.56], [0.58, 0, 0.40]]) {
+  const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 16), mat("#ffffff", 0.85, 0.0, { transparent: true, opacity: 0.92 }));
+  puff.position.set(cx, cy, 0); mythCloud.add(puff);
+}
+mythCloud.position.set(0, 3.95, -0.4);
+stageDesk.add(mythCloud);
+
+// Hero packet bursting out of phone
+const heroPkt = makePacket("1/4", "#ff6b57");
+stageDesk.add(heroPkt);
+const deskPuff = makePuffCluster("#ffe3be", 9);
+deskPuff.position.set(0, 1.6, 0.6);
+stageDesk.add(deskPuff);
+
+// Floating completed photo card for Loop shot (s07)
+const loopCard = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.55, 0.12), [
+  mat("#ffb830"), mat("#ffb830"), mat("#ffb830"), mat("#ffb830"),
+  new THREE.MeshBasicMaterial({ map: photoTex }), mat("#243040")
+]);
+loopCard.position.set(0, 2.05, 1.2);
+loopCard.visible = false;
+stageDesk.add(loopCard);
+
+// =====================================================================
+// STAGE 2 (x = 12): DNS PHONEBOOK TOWER
+// =====================================================================
+const stageDns = new THREE.Group();
+stageDns.position.set(12, 0, 0);
+scene.add(stageDns);
+
+const dnsBase = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.4, 0.5, 28), mat("#e6dcc9", 0.8));
+dnsBase.position.set(0, -0.25, 0); dnsBase.receiveShadow = true; stageDns.add(dnsBase);
+
+// Tall ivory & navy rotating directory tower
+const dnsTower = new THREE.Group();
+stageDns.add(dnsTower);
+const towerCore = new THREE.Mesh(roundedBox(1.85, 4.2, 1.85, 0.16), mat("#f8f4eb", 0.62, 0.06));
+towerCore.position.set(0, 2.1, 0); towerCore.castShadow = true; towerCore.receiveShadow = true;
+dnsTower.add(towerCore);
+
+const capRoof = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.45, 0.35, 8), mat("#2f4858", 0.45, 0.25));
+capRoof.position.set(0, 4.35, 0); capRoof.castShadow = true; dnsTower.add(capRoof);
+
+const dnsSign = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.5, 0.9),
+  new THREE.MeshBasicMaterial({ map: makeLabelTex("#2f4858", "#ffd166", "DNS BOOK", "name -> IP", 512, 192, "#ffd166") })
+);
+dnsSign.position.set(0, 3.8, 1.12);
+dnsTower.add(dnsSign);
+
+// Rotating index cards ringing the tower
+const dnsCards = [];
+const dnsLabels = [
+  ["cats.com", "104.21.4.8"],
+  ["maps.app", "142.250.72"],
+  ["chat.io", "172.67.1.9"],
+  ["YOUR SITE", "93.184.216.34"],
+];
+for (let i = 0; i < 4; i++) {
+  const card = new THREE.Mesh(
+    roundedBox(2.2, 0.72, 0.08, 0.05),
+    i === 3
+      ? new THREE.MeshBasicMaterial({ map: makeLabelTex("#ff6b57", "#ffffff", dnsLabels[i][0], dnsLabels[i][1], 512, 168) })
+      : new THREE.MeshBasicMaterial({ map: makeLabelTex("#fffdf7", "#23394a", dnsLabels[i][0], dnsLabels[i][1], 512, 168, "#d4c8b2") })
+  );
+  const a = (i / 4) * Math.PI * 2;
+  card.position.set(Math.sin(a) * 1.45, 1.85 + (i === 3 ? 0.3 : 0), Math.cos(a) * 1.45);
+  card.rotation.y = a;
+  dnsTower.add(card);
+  dnsCards.push(card);
+}
+
+const dnsPkt = makePacket("IP?", "#ff6b57");
+dnsPkt.position.set(-1.9, 1.2, 1.6);
+stageDns.add(dnsPkt);
+
+const ipStamp = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.6, 0.72),
+  new THREE.MeshBasicMaterial({ map: makeLabelTex("#22c55e", "#0b1e14", "93.184.216.34", "FOUND!", 512, 144) })
+);
+ipStamp.position.set(0, 0.9, 2.0);
+stageDns.add(ipStamp);
+
+// =====================================================================
+// STAGE 3 (x = 24): PACKET SPLITTER STATION
+// =====================================================================
+const stageSplit = new THREE.Group();
+stageSplit.position.set(24, 0, 0);
+scene.add(stageSplit);
+
+const splitFloor = new THREE.Mesh(roundedBox(6.8, 0.42, 4.6, 0.14), mat("#e6dfd2", 0.78));
+splitFloor.position.set(0, -0.21, 0); splitFloor.receiveShadow = true; stageSplit.add(splitFloor);
+
+// Slicer arch
+const archMat = mat("#334e68", 0.38, 0.5);
+const archL = new THREE.Mesh(roundedBox(0.42, 3.0, 0.52, 0.08), archMat); archL.position.set(-2.0, 1.5, -0.3); archL.castShadow = true;
+const archR = new THREE.Mesh(roundedBox(0.42, 3.0, 0.52, 0.08), archMat); archR.position.set(2.0, 1.5, -0.3); archR.castShadow = true;
+const archTop = new THREE.Mesh(roundedBox(4.5, 0.42, 0.58, 0.08), mat("#f59e0b", 0.35, 0.3)); archTop.position.set(0, 3.05, -0.3); archTop.castShadow = true;
+stageSplit.add(archL, archR, archTop);
+
+// Whole photo tile before slicing
+const wholePhoto = new THREE.Mesh(roundedBox(1.85, 1.85, 0.18, 0.06), new THREE.MeshBasicMaterial({ map: photoTex }));
+wholePhoto.position.set(0, 1.75, 0.2);
+stageSplit.add(wholePhoto);
+
+// 4 Packet mascots that burst out
+const splitPkts = [
+  makePacket("1/4", "#ff6b57"),
+  makePacket("2/4", "#ffb830"),
+  makePacket("3/4", "#31c48d"),
+  makePacket("4/4", "#3b82f6"),
+];
+splitPkts.forEach((p) => stageSplit.add(p));
+const splitPuff = makePuffCluster("#fff1c9", 10);
+splitPuff.position.set(0, 1.7, 0.3);
+stageSplit.add(splitPuff);
+
+// =====================================================================
+// STAGE 4 (x = 36): ROUTER INTERSECTION HUB
+// =====================================================================
+const stageRouter = new THREE.Group();
+stageRouter.position.set(36, 0, 0);
+scene.add(stageRouter);
+
+const hubDisc = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, 0.45, 32), mat("#dbe4ee", 0.72));
+hubDisc.position.set(0, -0.22, 0); hubDisc.receiveShadow = true; stageRouter.add(hubDisc);
+
+const routerBody = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.32, 0.85, 24), mat("#243b53", 0.32, 0.42));
+routerBody.position.set(0, 0.42, 0); routerBody.castShadow = true; stageRouter.add(routerBody);
+
+// 4 glowing router antennas + spinning directional arrows
+for (let i = 0; i < 4; i++) {
+  const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+  const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.25, 10), mat("#627d98", 0.3, 0.6));
+  ant.position.set(Math.cos(a) * 0.9, 1.25, Math.sin(a) * 0.9);
+  ant.rotation.z = -Math.cos(a) * 0.25;
+  ant.rotation.x = Math.sin(a) * 0.25;
+  stageRouter.add(ant);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), new THREE.MeshBasicMaterial({ color: i % 2 ? "#38bdf8" : "#fbbf24" }));
+  tip.position.set(Math.cos(a) * 1.06, 1.88, Math.sin(a) * 1.06);
+  stageRouter.add(tip);
+}
+
+// 3 curved neon tube highways
+const routeCurves = [
+  new THREE.CatmullRomCurve3([new THREE.Vector3(-4.2, 1.0, 0.8), new THREE.Vector3(-1.4, 2.2, 1.3), new THREE.Vector3(1.2, 1.4, -0.6), new THREE.Vector3(4.5, 0.9, -0.2)]),
+  new THREE.CatmullRomCurve3([new THREE.Vector3(-4.2, 1.0, -0.6), new THREE.Vector3(-1.0, 1.2, -1.6), new THREE.Vector3(1.5, 2.4, 0.9), new THREE.Vector3(4.5, 0.9, 0.6)]),
+  new THREE.CatmullRomCurve3([new THREE.Vector3(-4.2, 1.0, 0.0), new THREE.Vector3(-0.2, 3.0, 0.0), new THREE.Vector3(2.2, 1.2, 1.4), new THREE.Vector3(4.5, 0.9, -0.9)]),
+];
+const tubeColors = ["#ff6b57", "#31c48d", "#3b82f6"];
+routeCurves.forEach((cv, i) => {
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(cv, 36, 0.09, 10, false), mat(tubeColors[i], 0.35, 0.1, { transparent: true, opacity: 0.72, emissive: tubeColors[i], emissiveIntensity: 0.28 }));
+  stageRouter.add(tube);
+});
+
+const routerPkts = [
+  makePacket("1/4", "#ff6b57"),
+  makePacket("2/4", "#ffb830"),
+  makePacket("3/4", "#31c48d"),
+  makePacket("4/4", "#3b82f6"),
+];
+routerPkts.forEach((p) => { p.scale.setScalar(0.8); stageRouter.add(p); });
+
+const signPost = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.0, 10), mat("#486581"));
+signPost.position.set(0, 1.6, 0); stageRouter.add(signPost);
+const arrowPivot = new THREE.Group(); arrowPivot.position.set(0, 2.95, 0); stageRouter.add(arrowPivot);
+for (let i = 0; i < 3; i++) {
+  const aBar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.32, 0.12), mat(["#ffb830", "#38bdf8", "#ff6b57"][i], 0.35));
+  aBar.rotation.y = i * 2.1;
+  aBar.position.y = (i - 1) * 0.38;
+  arrowPivot.add(aBar);
+}
+
+// =====================================================================
+// STAGE 5 (x = 50): SUBSEA FIBER OCEAN CROSS-SECTION (SHOWSTOPPER!)
+// =====================================================================
+const stageOcean = new THREE.Group();
+stageOcean.position.set(50, 0, 0);
+scene.add(stageOcean);
+
+// Translucent ocean cube cross-section
+const oceanTex = makeWaterCausticsTex();
+const oceanMat = new THREE.MeshStandardMaterial({ map: oceanTex, color: "#1592b2", transparent: true, opacity: 0.56, roughness: 0.18, metalness: 0.08, depthWrite: false });
+const oceanBox = new THREE.Mesh(new THREE.BoxGeometry(10.5, 4.2, 4.4), oceanMat);
+oceanBox.position.set(0, 1.5, 0);
+stageOcean.add(oceanBox);
+
+// Bright sunlit ocean surface rim
+const surface = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.18, 4.5), new THREE.MeshStandardMaterial({ color: "#7ce8ff", transparent: true, opacity: 0.72, roughness: 0.12, emissive: "#38bdf8", emissiveIntensity: 0.18 }));
+surface.position.set(0, 3.62, 0);
+stageOcean.add(surface);
+
+// Sandy rocky seabed
+const seabed = new THREE.Mesh(roundedBox(10.6, 0.75, 4.6, 0.14), mat("#c2a87e", 0.92));
+seabed.position.set(0, -0.7, 0); seabed.receiveShadow = true; stageOcean.add(seabed);
+const rngRock = mulberry32(55);
+for (let i = 0; i < 12; i++) {
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28 + rngRock() * 0.28, 0), mat(i % 2 ? "#7a8b99" : "#64748b", 0.88));
+  rock.position.set(-4.6 + rngRock() * 9.2, -0.32 + rngRock() * 0.14, -1.5 + rngRock() * 3.0);
+  rock.scale.y = 0.65;
+  stageOcean.add(rock);
+}
+
+// Iconic chunky yellow armored submarine fiber cable
+const cableCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-5.2, 0.5, 0.2),
+  new THREE.Vector3(-3.2, -0.1, -0.3),
+  new THREE.Vector3(-0.8, 0.18, 0.4),
+  new THREE.Vector3(1.8, -0.08, -0.2),
+  new THREE.Vector3(5.2, 0.55, 0.15),
+]);
+const cableOuter = new THREE.Mesh(new THREE.TubeGeometry(cableCurve, 64, 0.24, 14, false), mat("#f5b700", 0.38, 0.25));
+cableOuter.castShadow = true; stageOcean.add(cableOuter);
+// Inner translucent glowing glass core visible as pulsing laser strip above cable
+const cableCore = new THREE.Mesh(new THREE.TubeGeometry(cableCurve, 64, 0.085, 10, false), new THREE.MeshBasicMaterial({ color: "#7df9ff" }));
+cableCore.position.y = 0.22;
+stageOcean.add(cableCore);
+
+// High-speed glowing light pulses racing along the seabed fiber
+const pulses = [];
+for (let i = 0; i < 10; i++) {
+  const bead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 12), new THREE.MeshBasicMaterial({ color: i % 2 ? "#ffffff" : "#fef08a" }));
+  stageOcean.add(bead);
+  pulses.push({ mesh: bead, offset: i / 10 });
+}
+
+// Floating sailboat above ocean surface
+const boat = new THREE.Group();
+const hull = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.26, 0.5), mat("#e85d4a", 0.5));
+const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 8), mat("#ffffff"));
+mast.position.y = 0.62;
+const sail = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.85, 3), mat("#fffaf0", 0.7));
+sail.position.set(0.12, 0.68, 0); sail.rotation.z = -0.1; sail.scale.z = 0.12;
+boat.add(hull, mast, sail);
+boat.position.set(-1.6, 3.82, -0.3);
+stageOcean.add(boat);
+
+// Tiny orbiting satellite (contrast: <1% vs 99% cable!)
+const sat = new THREE.Group();
+sat.add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.32), mat("#cbd5e1", 0.3, 0.7)));
+const panelL = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.04, 0.36), mat("#1d4ed8", 0.2, 0.5)); panelL.position.x = -0.7;
+const panelR = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.04, 0.36), mat("#1d4ed8", 0.2, 0.5)); panelR.position.x = 0.7;
+sat.add(panelL, panelR);
+sat.position.set(1.8, 5.1, -0.8);
+stageOcean.add(sat);
+
+// Stylized fish silhouettes swimming calmly
+const fishes = [];
+for (let i = 0; i < 6; i++) {
+  const fg = new THREE.Group();
+  const fBody = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), mat(i % 2 ? "#ff9f43" : "#ffe066", 0.5));
+  fBody.scale.set(1.5, 0.85, 0.55);
+  const fTail = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.26, 4), mat(i % 2 ? "#ff6b57" : "#ffd166", 0.5));
+  fTail.rotation.z = Math.PI / 2; fTail.position.x = -0.28;
+  fg.add(fBody, fTail);
+  stageOcean.add(fg);
+  fishes.push({ grp: fg, y: 1.0 + (i % 3) * 0.82, z: -0.9 + (i % 4) * 0.55, speed: 0.7 + (i % 3) * 0.25, phase: i * 1.4 });
+}
+
+// Big floating "99%" stat slab inside the ocean scene
+const stat99 = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.6, 1.05),
+  new THREE.MeshBasicMaterial({ map: makeLabelTex("#0b2840", "#7df9ff", "~99%", "SUBSEA FIBER", 512, 206, "#f5b700"), transparent: true })
+);
+stat99.position.set(0, 2.35, 1.25);
+stageOcean.add(stat99);
+
+// Tiny "<1%" label next to satellite
+const stat1 = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.5, 0.56),
+  new THREE.MeshBasicMaterial({ map: makeLabelTex("#1e293b", "#fde68a", "<1% SAT", "", 320, 120) })
+);
+stat1.position.set(1.8, 4.42, -0.5);
+stageOcean.add(stat1);
+
+// =====================================================================
+// STAGE 6 (x = 64): DATA CENTER ISLAND & TLS PADLOCK
+// =====================================================================
+const stageServer = new THREE.Group();
+stageServer.position.set(64, 0, 0);
+scene.add(stageServer);
+
+const srvFloor = new THREE.Mesh(roundedBox(7.2, 0.45, 5.2, 0.14), mat("#dce3ea", 0.72));
+srvFloor.position.set(0, -0.22, 0); srvFloor.receiveShadow = true; stageServer.add(srvFloor);
+
+const serverLeds = [];
+for (let i = 0; i < 6; i++) {
+  const row = i < 3 ? -0.95 : 0.95;
+  const col = ((i % 3) - 1) * 1.65;
+  const rack = new THREE.Mesh(roundedBox(1.12, 3.1, 0.92, 0.08), mat("#243040", 0.45, 0.35));
+  rack.position.set(col, 1.55, row); rack.castShadow = true; rack.receiveShadow = true;
+  stageServer.add(rack);
+  for (let b = 0; b < 5; b++) {
+    const led = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.09, 0.06), new THREE.MeshBasicMaterial({ color: "#34d399" }));
+    led.position.set(col, 0.65 + b * 0.48, row + 0.52);
+    stageServer.add(led);
+    serverLeds.push({ mesh: led, phase: i * 1.3 + b * 0.7 });
+  }
+}
+
+// Hero chunky metallic-gold TLS Padlock hovering center foreground
+const padlock = new THREE.Group();
+padlock.position.set(0, 1.75, 1.75);
+stageServer.add(padlock);
+const lockBody = new THREE.Mesh(roundedBox(1.42, 1.22, 0.48, 0.14, 3), mat("#f5b700", 0.24, 0.85));
+lockBody.castShadow = true; padlock.add(lockBody);
+const lockKey = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), mat("#1e293b", 0.3));
+lockKey.position.set(0, 0.05, 0.32); padlock.add(lockKey);
+const lockSlot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.28, 0.04), mat("#1e293b", 0.3));
+lockSlot.position.set(0, -0.14, 0.32); padlock.add(lockSlot);
+
+const shackle = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.12, 12, 28, Math.PI), mat("#e2e8f0", 0.18, 0.92));
+shackle.position.set(0, 0.58, 0);
+padlock.add(shackle);
+
+const lockRing = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.05, 36), new THREE.MeshBasicMaterial({ color: "#fde047", transparent: true, opacity: 0.0, side: THREE.DoubleSide }));
+lockRing.position.set(0, 1.75, 1.9);
+stageServer.add(lockRing);
+
+const tlsBadge = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.1, 0.58),
+  new THREE.MeshBasicMaterial({ map: makeLabelTex("#10b981", "#052e16", "TLS ENCRYPTED", "", 480, 132) })
+);
+tlsBadge.position.set(0, 0.45, 2.25);
+stageServer.add(tlsBadge);
+
+// Background warm/cool palette interpolation colors
+const BG_WARM = new THREE.Color("#efe6d5");
+const BG_OCEAN = new THREE.Color("#0d3b54");
+const BG_SERVER = new THREE.Color("#dde8f2");
+const tmpCol = new THREE.Color();
+
+// Camera helper for smooth whip/glide transitions
+function setCam(px, py, pz, tx, ty, tz, hFovDeg = 38) {
+  camera.fov = vFovFromHFov(hFovDeg, W / H);
+  camera.updateProjectionMatrix();
+  camera.position.set(px, py, pz);
+  camera.lookAt(tx, ty, tz);
+  keyLight.position.set(tx + 8, 16, tz + 10);
+  keyLight.target.position.set(tx, 1.2, tz);
+  keyLight.target.updateMatrixWorld();
+}
+
+// =====================================================================
+// DETERMINISTIC RENDER AT TIME t (pure function of t!)
+// =====================================================================
+window.renderAt = function (tRaw) {
+  const t = clamp(tRaw, 0, DUR);
+
+  // Determine background mood color smoothly across stages
+  const oceanBlend = smooth(range(t, T.s5[0] - 0.3, T.s5[0] + 0.5)) * (1 - smooth(range(t, T.s6[0] - 0.4, T.s6[0] + 0.3)));
+  const serverBlend = smooth(range(t, T.s6[0] - 0.3, T.s6[0] + 0.4)) * (1 - smooth(range(t, T.s7[0] - 0.3, T.s7[0] + 0.4)));
+  tmpCol.copy(BG_WARM).lerp(BG_SERVER, serverBlend).lerp(BG_OCEAN, oceanBlend);
+  scene.background.copy(tmpCol);
+  scene.fog.color.copy(tmpCol);
+
+  // Adjust lighting mood for underwater vs warm studio
+  hemi.intensity = lerp(0.95, 0.72, oceanBlend);
+  keyLight.intensity = lerp(2.4, 2.05, oceanBlend);
+
+  // Micro handheld drift (keeps stills feeling alive)
+  const dx = Math.sin(t * 1.1) * 0.06;
+  const dy = Math.cos(t * 0.85) * 0.04;
+
+  // ---------- STAGE 1: HOOK (0.00 -> 5.31s) ----------
+  if (t < T.s2[0]) {
+    const p = range(t, T.s1[0], T.s1[1]);
+    loopCard.visible = false;
+    mythCloud.visible = true;
+    mythCloud.position.y = 3.95 + Math.sin(t * 2.1) * 0.12 - smooth(range(t, 2.2, 3.8)) * 0.35;
+    mythCloud.scale.setScalar(1.0 - smooth(range(t, 2.2, 2.8)) * 0.25);
+    phone.rotation.y = Math.sin(t * 0.9) * 0.14;
+    // Tap pulse on SEND button around t=0.2..0.7
+    const btnPulse = 1 + Math.sin(range(t, 0.15, 0.5) * Math.PI) * 0.14;
+    sendBtn.scale.setScalar(btnPulse);
+    // Hero packet bursts out at t=0.35!
+    const launch = easeOutBack(range(t, 0.3, 1.1));
+    heroPkt.visible = t > 0.25;
+    heroPkt.position.set(Math.sin(t * 2.8) * 0.15, 1.2 + launch * 0.75 + Math.sin(t * 4.5) * 0.08, 0.4 + launch * 1.45);
+    const [sx, sy, sz] = squashScale(Math.sin(range(t, 0.3, 0.8) * Math.PI) * 0.32);
+    heroPkt.scale.set(sx * launch, sy * launch, sz * launch);
+    heroPkt.rotation.y = Math.sin(t * 2.0) * 0.28;
+    updatePacketBlink(heroPkt, t, 0.2);
+    deskPuff.userData.update(t - 0.32);
+    const push = easeInOutCubic(p);
+    setCam(dx * 0.8, 2.35 - push * 0.25 + dy, 8.6 - push * 1.1, 0, 1.75, 0.2, 38);
+  }
+  // ---------- STAGE 2: DNS (5.31 -> 12.00s) ----------
+  else if (t < T.s3[0]) {
+    const lt = t - T.s2[0];
+    const p = range(t, T.s2[0], T.s2[1]);
+    dnsTower.rotation.y = Math.sin(lt * 0.8) * 0.25 + easeInOutCubic(range(lt, 0.6, 2.8)) * Math.PI * 2;
+    dnsPkt.position.set(-1.95 + easeOutBack(range(lt, 0.2, 1.2)) * 1.35, 1.25 + Math.abs(Math.sin(lt * 4.2)) * 0.28, 1.85);
+    const [sx, sy, sz] = squashScale(Math.cos(lt * 8.4) * 0.10);
+    dnsPkt.scale.set(sx, sy, sz);
+    updatePacketBlink(dnsPkt, t, 1.1);
+    const stampPop = easeOutBack(range(lt, 3.2, 3.7));
+    ipStamp.scale.setScalar(Math.max(0.001, stampPop));
+    ipStamp.visible = lt > 3.15;
+    setCam(12 + Math.sin(p * Math.PI) * 0.9 + dx, 2.45 + dy, 9.0 - p * 0.6, 12, 2.0, 0.2, 40);
+  }
+  // ---------- STAGE 3: PACKET SPLITTER (12.00 -> 18.35s) ----------
+  else if (t < T.s4[0]) {
+    const lt = t - T.s3[0];
+    const splitT = range(lt, 0.9, 1.6);
+    wholePhoto.visible = splitT < 0.22;
+    wholePhoto.scale.setScalar(1.0 + splitT * 0.5);
+    wholePhoto.position.y = 1.75 + Math.sin(lt * 3.0) * 0.08;
+    splitPuff.userData.update(lt - 0.95);
+    splitPkts.forEach((pk, idx) => {
+      const emerge = easeOutBack(range(lt, 1.0 + idx * 0.18, 1.7 + idx * 0.18));
+      pk.visible = emerge > 0.01;
+      const spreadX = (idx - 1.5) * 1.28;
+      const hop = Math.abs(Math.sin(lt * 4.6 + idx * 0.9)) * 0.34;
+      pk.position.set(spreadX * emerge, 0.65 + hop, 0.95 + Math.sin(lt * 1.8 + idx) * 0.22);
+      const [sx, sy, sz] = squashScale(Math.cos((lt * 4.6 + idx * 0.9) * 2) * 0.14);
+      pk.scale.set(sx * emerge, sy * emerge, sz * emerge);
+      pk.rotation.y = Math.sin(lt * 1.6 + idx) * 0.32;
+      updatePacketBlink(pk, t, idx * 0.8);
+    });
+    setCam(24 + dx, 2.2 + dy, 9.4 - range(lt, 0, 6) * 0.9, 24, 1.45, 0.2, 42);
+  }
+  // ---------- STAGE 4: ROUTER HUB (18.35 -> 24.32s) ----------
+  else if (t < T.s5[0]) {
+    const lt = t - T.s4[0];
+    arrowPivot.rotation.y = lt * 1.35;
+    routerPkts.forEach((pk, idx) => {
+      const cv = routeCurves[idx % routeCurves.length];
+      const u = ((lt * 0.38 + idx * 0.24) % 1.0);
+      pk.position.copy(cv.getPointAt(u));
+      const tang = cv.getTangentAt(u);
+      pk.rotation.y = Math.atan2(tang.x, tang.z) * 0.35;
+      updatePacketBlink(pk, t, idx * 0.5);
+    });
+    setCam(36 + Math.sin(lt * 0.55) * 1.2 + dx, 3.1 + dy, 9.8, 36, 1.35, 0.0, 44);
+  }
+  // ---------- STAGE 5: SUBSEA FIBER OCEAN (24.32 -> 32.61s) ----------
+  else if (t < T.s6[0]) {
+    const lt = t - T.s5[0];
+    oceanTex.offset.x = lt * 0.06;
+    oceanTex.offset.y = Math.sin(lt * 0.4) * 0.03;
+    boat.position.x = -2.2 + lt * 0.42;
+    boat.rotation.z = Math.sin(lt * 2.1) * 0.08;
+    sat.position.x = 2.6 - lt * 0.32;
+    sat.rotation.y = lt * 0.5;
+    fishes.forEach((f) => {
+      const x = -4.2 + (((lt * f.speed + f.phase) % 8.4));
+      f.grp.position.set(x, f.y + Math.sin(lt * 2.2 + f.phase) * 0.14, f.z);
+    });
+    pulses.forEach((pl) => {
+      const u = (lt * 0.92 + pl.offset) % 1.0;
+      const pt = cableCurve.getPointAt(u);
+      pl.mesh.position.set(pt.x, pt.y + 0.22, pt.z);
+      const s = 0.85 + 0.35 * Math.sin(u * Math.PI);
+      pl.mesh.scale.setScalar(s);
+    });
+    const statPop = easeOutBack(range(lt, 1.0, 1.6));
+    stat99.scale.setScalar(Math.max(0.001, statPop));
+    stat99.position.y = 2.25 + Math.sin(lt * 2.0) * 0.08;
+    const panX = lerp(48.8, 51.4, smooth(range(lt, 0.0, 8.2)));
+    setCam(panX + dx, 2.35 + dy, 11.4 - range(lt, 0, 8) * 1.1, 50, 1.65, 0.0, 48);
+  }
+  // ---------- STAGE 6: DATA CENTER & TLS PADLOCK (32.61 -> 39.01s) ----------
+  else if (t < T.s7[0]) {
+    const lt = t - T.s6[0];
+    serverLeds.forEach((l) => {
+      const on = Math.sin(lt * 6.0 + l.phase) > -0.15;
+      l.mesh.material.color.set(on ? "#34d399" : "#0ea5e9");
+    });
+    // Shackle slams shut at lt = 1.95s!
+    const closeT = easeOutBack(range(lt, 1.65, 2.05));
+    shackle.position.y = lerp(1.02, 0.58, closeT);
+    const [sx, sy, sz] = squashScale(Math.sin(range(lt, 1.95, 2.25) * Math.PI) * -0.16);
+    padlock.scale.set(sx, sy, sz);
+    padlock.rotation.y = Math.sin(lt * 1.3) * 0.18;
+    const ringT = range(lt, 1.95, 2.65);
+    lockRing.scale.setScalar(1 + ringT * 2.4);
+    lockRing.material.opacity = (1 - ringT) * (ringT > 0 ? 0.9 : 0);
+    tlsBadge.scale.setScalar(Math.max(0.001, easeOutBack(range(lt, 2.05, 2.55))));
+    // Subtle impact camera shake
+    const sh = lt >= 1.95 && lt < 2.25 ? Math.sin((lt - 1.95) * 65) * 0.09 * (1 - (lt - 1.95) / 0.3) : 0;
+    setCam(64 + dx + sh, 2.3 + dy - sh * 0.5, 9.2, 64, 1.7, 0.4, 40);
+  }
+  // ---------- STAGE 7: REASSEMBLY & LOOP BACK TO DESK (39.01 -> 46.76s) ----------
+  else {
+    const lt = t - T.s7[0];
+    const p = range(t, T.s7[0], T.s7[1]);
+    mythCloud.visible = true;
+    mythCloud.position.y = 3.95 + Math.sin(t * 2.1) * 0.12;
+    mythCloud.scale.setScalar(lerp(0.75, 1.0, smooth(range(lt, 4.0, 7.2))));
+    heroPkt.visible = false;
+    deskPuff.userData.update(lt - 1.45);
+    phone.rotation.y = lerp(0.18, 0.0, smooth(range(lt, 3.0, 7.0)));
+    const popCard = easeOutBack(range(lt, 0.85, 1.65));
+    const settleOut = 1 - smooth(range(lt, 6.4, 7.6));
+    loopCard.visible = popCard > 0.01 && settleOut > 0.02;
+    loopCard.position.y = 2.05 + Math.sin(lt * 3.2) * 0.09;
+    loopCard.rotation.y = Math.sin(lt * 1.4) * 0.18;
+    loopCard.scale.setScalar(Math.max(0.001, popCard * settleOut));
+    // Smooth pull-out matching Frame 0!
+    setCam(dx * 0.8, lerp(2.1, 2.35, easeInOutCubic(p)) + dy, lerp(7.8, 8.6, easeInOutCubic(p)), 0, 1.75, 0.2, 38);
+  }
+
+  renderer.render(scene, camera);
+};
+
+// Render initial frame 0 once ready
+window.renderAt(0);
+window.__READY__ = true;
+</script>
+</body>
+</html>

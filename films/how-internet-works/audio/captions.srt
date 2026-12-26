@@ -1,0 +1,151 @@
+1
+00:00:00,250 --> 00:00:01,539
+You think the internet
+
+2
+00:00:01,539 --> 00:00:02,534
+lives in the sky?
+
+3
+00:00:02,534 --> 00:00:03,647
+Nope. Almost all of
+
+4
+00:00:03,647 --> 00:00:04,467
+it sits on the
+
+5
+00:00:04,467 --> 00:00:05,170
+ocean floor.
+
+6
+00:00:05,450 --> 00:00:06,793
+First, your phone asks
+
+7
+00:00:06,793 --> 00:00:08,013
+DNS — the internet's
+
+8
+00:00:08,013 --> 00:00:09,234
+giant phonebook — to
+
+9
+00:00:09,234 --> 00:00:10,393
+turn a website name
+
+10
+00:00:10,393 --> 00:00:11,858
+into a numbered address.
+
+11
+00:00:12,138 --> 00:00:13,481
+Next, your message splits
+
+12
+00:00:13,481 --> 00:00:14,932
+into tiny numbered packets,
+
+13
+00:00:14,932 --> 00:00:15,846
+so each piece can
+
+14
+00:00:15,846 --> 00:00:17,726
+race independently without clogging
+
+15
+00:00:17,726 --> 00:00:18,210
+the road.
+
+16
+00:00:18,490 --> 00:00:20,041
+Smart routers read every
+
+17
+00:00:20,041 --> 00:00:21,269
+label and toss each
+
+18
+00:00:21,269 --> 00:00:22,821
+packet along the fastest
+
+19
+00:00:22,821 --> 00:00:23,919
+open path, hop by
+
+20
+00:00:23,919 --> 00:00:24,178
+hop.
+
+21
+00:00:24,458 --> 00:00:25,377
+To cross an ocean,
+
+22
+00:00:25,377 --> 00:00:26,807
+about ninety-nine percent of
+
+23
+00:00:26,807 --> 00:00:28,134
+global data shoots through
+
+24
+00:00:28,134 --> 00:00:29,104
+glass cables on the
+
+25
+00:00:29,104 --> 00:00:30,176
+seabed — light racing
+
+26
+00:00:30,176 --> 00:00:31,351
+at two hundred thousand
+
+27
+00:00:31,351 --> 00:00:32,474
+kilometers per second.
+
+28
+00:00:32,754 --> 00:00:33,966
+A humming data center
+
+29
+00:00:33,966 --> 00:00:35,699
+checks your encrypted padlock,
+
+30
+00:00:35,699 --> 00:00:36,853
+grabs the reply, and
+
+31
+00:00:36,853 --> 00:00:38,297
+fires fresh packets right
+
+32
+00:00:38,297 --> 00:00:38,874
+back home.
+
+33
+00:00:39,154 --> 00:00:40,552
+Your phone snaps every
+
+34
+00:00:40,552 --> 00:00:41,760
+piece back in order
+
+35
+00:00:41,760 --> 00:00:42,841
+in a blink. Every
+
+36
+00:00:42,841 --> 00:00:44,176
+meme, call, and video
+
+37
+00:00:44,176 --> 00:00:45,511
+— one wild underwater
+
+38
+00:00:45,511 --> 00:00:46,210
+relay race.
