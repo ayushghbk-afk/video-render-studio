@@ -180,19 +180,19 @@ const histCard = new THREE.Mesh(
   new THREE.PlaneGeometry(3.2, 1.15),
   new THREE.MeshBasicMaterial({ map: makeGlyphTex("628 CE · INDIA", "#fef3c7", "BRAHMAGUPTA", "#f5c451", 640, 230, "rgba(18,16,12,0.92)"), transparent: true })
 );
-histCard.position.set(0, 1.55, 0.4);
+histCard.position.set(0, 1.85, 1.25);
 histGroup.add(histCard);
 
 const rule1 = new THREE.Mesh(
   new THREE.PlaneGeometry(1.65, 0.72),
   new THREE.MeshBasicMaterial({ map: makeGlyphTex("a − a = 0", "#f8fafc", "", "#94a3b8", 400, 170, "rgba(12,18,30,0.9)"), transparent: true })
 );
-rule1.position.set(-1.1, -1.55, 0.5);
+rule1.position.set(-1.05, -1.65, 1.25);
 const rule2 = new THREE.Mesh(
   new THREE.PlaneGeometry(1.65, 0.72),
   new THREE.MeshBasicMaterial({ map: makeGlyphTex("a × 0 = 0", "#fde68a", "", "#f5c451", 400, 170, "rgba(28,22,12,0.9)"), transparent: true })
 );
-rule2.position.set(1.1, -1.55, 0.5);
+rule2.position.set(1.05, -1.65, 1.25);
 histGroup.add(rule1, rule2);
 
 // ACT IV (z04): Place Value — "1" -> "10" -> "100" -> "1000"
@@ -217,7 +217,7 @@ const placeCounter = new THREE.Mesh(
   new THREE.PlaneGeometry(2.6, 0.85),
   new THREE.MeshBasicMaterial({ map: makeGlyphTex("1,000", "#fde68a", "×10 EACH ZERO", "#f5c451", 512, 170, "rgba(10,14,24,0.88)"), transparent: true })
 );
-placeCounter.position.set(0, -1.65, 0.3);
+placeCounter.position.set(0, -1.55, 0.4);
 placeGroup.add(placeCounter);
 
 // ACT V (z05): Heavy blocks dissolve into calm gold motes upon hitting 0
@@ -290,6 +290,7 @@ window.renderAt = function (tRaw) {
   eraseGroup.visible = false;
   tunnelGroup.visible = false;
   heroGroup.visible = true;
+  zeroRing.position.z = 0;
   floorRing.visible = true;
 
   const driftX = Math.sin(t * 0.55) * 0.16;
@@ -326,21 +327,22 @@ window.renderAt = function (tRaw) {
     orbitA.scale.setScalar(1); orbitB.scale.setScalar(1);
     const rev = easeOutBack(range(lt, 0.3, 1.5));
     negNodes.forEach((n) => {
-      n.mesh.position.set((-1.55 - (2 - n.idx) * 0.92) * rev, Math.sin(lt * 1.6 + n.idx) * 0.16, 0.25 - (2 - n.idx) * 0.3);
+      n.mesh.position.set((-1.25 - (2 - n.idx) * 0.72) * rev, Math.sin(lt * 1.6 + n.idx) * 0.16, 0.25 - (2 - n.idx) * 0.22);
       n.mesh.scale.setScalar(Math.max(0.01, rev * (0.72 + n.idx * 0.1)));
     });
     posNodes.forEach((n) => {
-      n.mesh.position.set((1.55 + n.idx * 0.92) * rev, Math.sin(lt * 1.6 + n.idx + 1.5) * 0.16, 0.25 - n.idx * 0.3);
+      n.mesh.position.set((1.25 + n.idx * 0.72) * rev, Math.sin(lt * 1.6 + n.idx + 1.5) * 0.16, 0.25 - n.idx * 0.22);
       n.mesh.scale.setScalar(Math.max(0.01, rev * (0.72 + (2 - n.idx) * 0.1)));
     });
-    setCam(driftX * 1.2, 0.3 + driftY, 8.8 - range(lt, 0, 7) * 0.5, 0, 0.0, 0, 44);
+    setCam(driftX * 1.0, 0.25 + driftY, 9.8 - range(lt, 0, 7) * 0.4, 0, 0.0, 0, 48);
   }
   // -------- ACT III: 628 CE INDIA · BRAHMAGUPTA (12.18 -> 18.92s) --------
   else if (t < T.z4[0]) {
     const lt = t - T.z3[0];
     histGroup.visible = true;
     centerDot.visible = false;
-    zeroRing.scale.set(0.76, 1.04, 1.0);
+    zeroRing.scale.set(0.62, 0.85, 0.85);
+    zeroRing.position.z = -0.35;
     zeroRing.rotation.y = lt * 0.55;
     orbitA.scale.setScalar(1.22); orbitB.scale.setScalar(1.28);
     const cPop = easeOutBack(range(lt, 0.25, 1.0));
@@ -381,6 +383,7 @@ window.renderAt = function (tRaw) {
     centerDot.scale.setScalar(0.32);
     zeroRing.scale.set(0.84, 1.15, 1.0);
     zeroRing.rotation.y = lt * 0.35;
+    zeroRing.position.z = 0;
     const hitT = 3.2;
     blocks.forEach((b) => {
       const ang = (b.idx / blocks.length) * Math.PI * 2 + 0.4;
