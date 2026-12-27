@@ -1,34 +1,77 @@
 name: render
 on:
   push:
+    branches:
+      - "film/**"
+      - main
     paths:
       - render/**
       - .github/workflows/render.yml
   workflow_dispatch:
-concurrency: render
-permissions:
-  contents: read
+
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 25
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install pillow
-      - run: python render/render.py
-      - uses: actions/upload-artifact@v4
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install ffmpeg and Python deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install --quiet pillow numpy playwright
+          python -m playwright install chromium
+          python -m playwright install-deps chromium
+
+      - name: Render 1080x1920 MP4
+        env:
+          SKIP_PW_INSTALL: "1"
+          OUTPUT_VIDEO: video.mp4
+          CONTACT_SHEET: contact_sheet.jpg
+        run: python render/render.py
+
+      - name: Verify MP4 streams and size
+        run: |
+          ls -lh video.mp4 contact_sheet.jpg
+          ffprobe -v error -show_entries format=duration,size:stream=codec_type,codec_name,width,height,r_frame_rate -of default=noprint_wrappers=1 video.mp4
+
+      - name: Upload video artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: video
-          path: video.mp4
+          path: |
+            video.mp4
+            contact_sheet.jpg
+          retention-days: 14
+
   release:
     needs: render
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Download rendered artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: video
-      - run: gh release create "render-$GITHUB_SHA" video.mp4 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" || gh release upload "render-$GITHUB_SHA" video.mp4 --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          gh release create "render-${SHA}" video.mp4 contact_sheet.jpg --repo "$REPO" --target "$SHA" --title "Render: How a Ballpoint Pen Works (${SHA:0:7})" --notes "1080x1920 @ 30fps deterministic Three.js exploded-view Short (H.264 + AAC 48kHz stereo)." \
+            || gh release upload "render-${SHA}" video.mp4 contact_sheet.jpg --clobber --repo "$REPO"
