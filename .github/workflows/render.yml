@@ -1,34 +1,134 @@
 name: render
 on:
   push:
+    branches:
+      - "film/**"
+      - main
     paths:
       - render/**
       - .github/workflows/render.yml
   workflow_dispatch:
-concurrency: render
-permissions:
-  contents: read
+
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
 jobs:
-  render:
+  render-shard:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - shard: 0
+            start: 0
+            end: 405
+          - shard: 1
+            start: 405
+            end: 810
+          - shard: 2
+            start: 810
+            end: 1215
+          - shard: 3
+            start: 1215
+            end: 1620
     steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg && pip install pillow
-      - run: python render/render.py
-      - uses: actions/upload-artifact@v4
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install EB Garamond italic fonts, Python deps & Chromium
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-ebgaramond fonts-ebgaramond-extra fonts-noto-core fonts-liberation fonts-dejavu-extra fontconfig
+          fc-cache -f
+          fc-list | grep -i garamond | head -n 5 || true
+          pip install --quiet pillow numpy playwright
+          python -m playwright install chromium
+          python -m playwright install-deps chromium
+
+      - name: Render PNG shard frames
+        env:
+          START_FRAME: ${{ matrix.start }}
+          END_FRAME: ${{ matrix.end }}
+        run: python render/render_india.py --start-frame "$START_FRAME" --end-frame "$END_FRAME" --frames-dir frames
+
+      - name: Upload frame shard
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: frames-shard-${{ matrix.shard }}
+          path: frames/
+          compression-level: 0
+          retention-days: 3
+
+  assemble:
+    needs: render-shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install ffmpeg and Python deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-ebgaramond
+          pip install --quiet pillow numpy
+
+      - name: Download all frame shards
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: frames-shard-*
+          merge-multiple: true
+          path: frames
+
+      - name: Assemble BT.709 yuv420p MP4 + -14 LUFS audio
+        env:
+          OUTPUT_VIDEO: video.mp4
+          CONTACT_SHEET: contact_sheet.jpg
+        run: python render/render_india.py --assemble --frames-dir frames
+
+      - name: Strict ffprobe & black-frame verification
+        run: |
+          ls -lh video.mp4 contact_sheet.jpg
+          ffprobe -v error -show_entries format=duration,size:stream=codec_type,codec_name,pix_fmt,color_range,width,height,r_frame_rate,sample_rate -of default=noprint_wrappers=1 video.mp4
+          ffmpeg -i video.mp4 -vf "blackdetect=d=0.3:pix_th=0.04" -an -f null - 2>&1 | grep black_start && exit 1 || echo "OK: zero black frames"
+
+      - name: Upload final video artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: video
-          path: video.mp4
+          path: |
+            video.mp4
+            contact_sheet.jpg
+          retention-days: 14
+
   release:
-    needs: render
+    needs: assemble
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Download final artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: video
-      - run: gh release create "render-$GITHUB_SHA" video.mp4 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" || gh release upload "render-$GITHUB_SHA" video.mp4 --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          gh release create "render-${SHA}" video.mp4 contact_sheet.jpg --repo "$REPO" --target "$SHA" --title "History of India (54s, 4-Agent Designed, ${SHA:0:7})" --notes "Designed collaboratively by 4 specialist subagents (story-director, threejs-architect, hud-audio-director, design-critic). 1080x1920 @ 30fps, 1620 frames, BT.709 yuv420p TV-range, EB Garamond Italic captions, D-Phrygian/Bhairav soundtrack + 11 diegetic SFX mastered to -14 LUFS." \
+            || gh release upload "render-${SHA}" video.mp4 contact_sheet.jpg --clobber --repo "$REPO"
