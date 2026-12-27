@@ -86,7 +86,7 @@ export function createBallpointPen(THREE) {
   }
   plunger.add(addEdges(btnCap), btnDome, btnRing, stem);
   plunger.userData.baseY = 3.9;
-  plunger.userData.explodeY = 5.45;
+  plunger.userData.explodeY = 5.05;
 
   // --- 02: RATCHET CAM MECHANISM ---
   const cam = new THREE.Group();
@@ -107,7 +107,7 @@ export function createBallpointPen(THREE) {
   camCollar.position.y = -0.35;
   cam.add(camCollar);
   cam.userData.baseY = 2.75;
-  cam.userData.explodeY = 3.6;
+  cam.userData.explodeY = 3.4;
 
   // --- 03: TRANSLUCENT BARREL, CLIP, GRIP & AIR VENT ---
   const barrel = new THREE.Group();
@@ -212,7 +212,7 @@ export function createBallpointPen(THREE) {
   inkFilm.position.y = -1.06;
   tipCone.add(brassLathe, crimpCollar, inkFilm);
   tipCone.userData.baseY = -2.55;
-  tipCone.userData.explodeY = -4.25;
+  tipCone.userData.explodeY = -3.92;
 
   // --- 07: TUNGSTEN CARBIDE MICRO-BALL ---
   const ball = new THREE.Group();
@@ -229,8 +229,8 @@ export function createBallpointPen(THREE) {
   );
   ballStripe2.rotation.y = Math.PI / 2;
   ball.add(ballSphere, ballStripe, ballStripe2);
-  ball.userData.baseY = -3.72;
-  ball.userData.explodeY = -5.5;
+  ball.userData.baseY = -3.65;
+  ball.userData.explodeY = -4.95;
 
   // --- Animated Airflow Arrows (shown during Air Vent beat) ---
   const airArrows = new THREE.Group();
@@ -265,18 +265,20 @@ export function createBallpointPen(THREE) {
   ];
 
   function update({ explode = 0, clickPress = 0, camAngle = 0, extendTip = 0, ballRoll = 0, showAir = false, airPhase = 0 }) {
-    const extOffset = -extendTip * 0.24;
+    const extOffset = -extendTip * 0.14;
     for (const p of parts) {
       let y = p.userData.baseY + (p.userData.explodeY - p.userData.baseY) * explode;
       if (p === plunger) y -= clickPress * 0.48;
-      if (p === cam) y -= clickPress * 0.34 + extendTip * 0.14;
+      if (p === cam) y -= clickPress * 0.34 + extendTip * 0.12;
       if (p === inkTube) y += extOffset;
       if (p === spring) {
         const comp = 1.0 - (clickPress * 0.32 + extendTip * 0.12) * (1.0 - explode);
         springMesh.scale.y = Math.max(0.5, comp);
         y += extOffset * 0.3;
       }
-      if (p === ball) y += extOffset;
+      // Keep brass tip cone and tungsten ball seated together cleanly (no floating gap!)
+      if (p === tipCone) y += extOffset * 0.45 * (1.0 - explode);
+      if (p === ball) y += extOffset * 0.45 * (1.0 - explode);
       p.position.y = y;
     }
 

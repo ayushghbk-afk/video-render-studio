@@ -16,9 +16,58 @@ concurrency:
 permissions: {}
 
 jobs:
-  render:
+  render-shard:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - shard: 0
+            start: 0
+            end: 270
+          - shard: 1
+            start: 270
+            end: 540
+          - shard: 2
+            start: 540
+            end: 810
+          - shard: 3
+            start: 810
+            end: 1080
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install Python deps and Chromium
+        run: |
+          pip install --quiet pillow numpy playwright
+          python -m playwright install chromium
+          python -m playwright install-deps chromium
+
+      - name: Render shard frames
+        env:
+          SKIP_PW_INSTALL: "1"
+          START_FRAME: ${{ matrix.start }}
+          END_FRAME: ${{ matrix.end }}
+        run: python render/render.py --start-frame "$START_FRAME" --end-frame "$END_FRAME" --frames-dir frames
+
+      - name: Upload frame shard
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: frames-shard-${{ matrix.shard }}
+          path: frames/
+          compression-level: 0
+          retention-days: 3
+
+  assemble:
+    needs: render-shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -32,23 +81,29 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           pip install --quiet pillow numpy playwright
-          python -m playwright install chromium
-          python -m playwright install-deps chromium
 
-      - name: Render 1080x1920 MP4
+      - name: Download all frame shards
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: frames-shard-*
+          merge-multiple: true
+          path: frames
+
+      - name: Assemble MP4, master to -14 LUFS & build contact sheet
         env:
           SKIP_PW_INSTALL: "1"
           OUTPUT_VIDEO: video.mp4
           CONTACT_SHEET: contact_sheet.jpg
-        run: python render/render.py
+        run: python render/render.py --assemble --frames-dir frames
 
-      - name: Verify MP4 streams and size
+      - name: Verify MP4 streams and black frames
         run: |
           ls -lh video.mp4 contact_sheet.jpg
           ffprobe -v error -show_entries format=duration,size:stream=codec_type,codec_name,width,height,r_frame_rate -of default=noprint_wrappers=1 video.mp4
+          ffmpeg -i video.mp4 -vf "blackdetect=d=0.3:pix_th=0.05" -an -f null - 2>&1 | grep black_start && exit 1 || echo "OK: zero black frames"
 
-      - name: Upload video artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - name: Upload final video artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: video
           path: |
@@ -57,12 +112,12 @@ jobs:
           retention-days: 14
 
   release:
-    needs: render
+    needs: assemble
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Download rendered artifacts
+      - name: Download final artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: video
@@ -73,5 +128,5 @@ jobs:
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
         run: |
-          gh release create "render-${SHA}" video.mp4 contact_sheet.jpg --repo "$REPO" --target "$SHA" --title "Render: How a Ballpoint Pen Works (${SHA:0:7})" --notes "1080x1920 @ 30fps deterministic Three.js exploded-view Short (H.264 + AAC 48kHz stereo)." \
+          gh release create "render-${SHA}" video.mp4 contact_sheet.jpg --repo "$REPO" --target "$SHA" --title "Render v2: How a Ballpoint Pen Works (${SHA:0:7})" --notes "v2 polished 1080x1920 @ 30fps Short (-14 LUFS mastered, 4-shard parallel CI, fixed exploded framing, flush ball seating, circular droplets, stronger caption scrim)." \
             || gh release upload "render-${SHA}" video.mp4 contact_sheet.jpg --clobber --repo "$REPO"
