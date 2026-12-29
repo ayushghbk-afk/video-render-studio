@@ -30,7 +30,7 @@ on:
         default: "{}"
 
 concurrency:
-  group: auto-short
+  group: auto-short-${{ inputs.slot }}
   cancel-in-progress: false
 
 permissions:

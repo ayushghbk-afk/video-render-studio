@@ -586,6 +586,11 @@ def serve_dir(d: Path):
 def build_metadata(slot_cfg: dict, topic: dict, dur: float, job_id: str):
     slot_id = slot_cfg["id"]
     accent_rgb = hex_to_rgb((topic.get("palette") or [slot_cfg.get("accent")])[0])
+    persona = slot_cfg.get("personality") or {}
+    persona_name = persona.get("name") or slot_cfg["label"]
+    desc_intro = persona.get("descIntro") or f"{topic['label']} — rendered in 3D!"
+    title_tpl = persona.get("titleTemplate") or "{topic} #shorts"
+    comment = persona.get("comment") or "What should we animate next? 👇"
 
     if slot_id == "trends":
         items = topic.get("items") or []
@@ -593,7 +598,8 @@ def build_metadata(slot_cfg: dict, topic: dict, dur: float, job_id: str):
         caps = []
         srt_segs = []
         desc_lines = [
-            "Which trend took over your feed today? Comment #1-#6 below!",
+            desc_intro,
+            f"Host Persona: {persona_name}",
             "",
             "Top 6 Trending Topics on YouTube Right Now:",
         ]
@@ -608,15 +614,15 @@ def build_metadata(slot_cfg: dict, topic: dict, dur: float, job_id: str):
             srt_segs.append((t0, t1, f"Number {rank}: {clean_text(it.get('title', ''), 70)} {vtxt}".strip()))
             desc_lines.append(f"{int(t0)//60}:{int(t0)%60:02d} #{rank} - {clean_text(it.get('title', ''), 80)} ({vtxt})")
         desc_lines += ["", "#shorts #viral #trending #top6 #youtube #3d"]
-        title = "Top 6 VIRAL Things on YouTube Right Now! 🔥 #shorts #viral"
-        comment = "Which trend (#1-#6) took over your feed today? Drop the number! 👇"
+        title = title_tpl.format(topic="Top 6 VIRAL Things on YouTube")[:100]
     else:
         beats = topic.get("beats") or [topic.get("hook", ""), topic.get("label", ""), "SUBSCRIBE FOR MORE"]
         per = dur / len(beats)
         caps = []
         srt_segs = []
         desc_lines = [
-            f"{topic['label']} — rendered in 3D!",
+            desc_intro,
+            f"Host Persona: {persona_name}",
             "",
             "Timeline:",
         ]
@@ -629,25 +635,18 @@ def build_metadata(slot_cfg: dict, topic: dict, dur: float, job_id: str):
             desc_lines.append(f"{int(t0)//60}:{int(t0)%60:02d} {beat}")
         tag_line = " ".join(f"#{tg}" for tg in (topic.get("tags") or [])[:8])
         desc_lines += ["", tag_line]
-        suffix = {
-            "gaming": " #shorts #gaming",
-            "science": " #shorts #science #tech",
-            "horror": " #shorts #horror #scary",
-            "story": " #shorts #story #history",
-        }.get(slot_id, " #shorts")
-        base_title = clean_text(topic["label"], 98 - len(suffix))
-        title = f"{base_title}{suffix}"
-        comment = {
-            "gaming": "What game POV should we build in 3D next? Drop it below! 🎮👇",
-            "science": "Which machine or tech should we explode in 3D next? ⚡👇",
-            "horror": "Did you spot it before the lights cut out? Comment the timestamp! 👀",
-            "story": "What mystery or moment in history should we animate next? 👇",
-        }.get(slot_id, "What should we animate next? 👇")
+        # Fit topic cleanly into template while keeping title <= 100 chars
+        overhead = len(title_tpl.replace("{topic}", ""))
+        max_topic_len = max(20, 98 - overhead)
+        base_topic = clean_text(topic["label"], max_topic_len)
+        title = title_tpl.format(topic=base_topic)[:100]
 
     tags = list(dict.fromkeys(["shorts", "3d", "threejs", slot_id] + list(topic.get("tags") or [])))[:15]
     meta = {
         "jobId": job_id,
         "slot": slot_id,
+        "personality": persona_name,
+        "voice": persona.get("voice", ""),
         "topicId": topic["id"],
         "topicLabel": topic["label"],
         "title": title[:100],
@@ -721,9 +720,16 @@ def main():
     # Prebuild subtle bottom gradient scrim
     scrim = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     sd = ImageDraw.Draw(scrim)
-    for y in range(int(height * 0.62), height):
-        alpha = int(195 * ((y - height * 0.62) / (height * 0.38)) ** 1.4)
+    scrim_y0 = int(height * 0.62)
+    scrim_span = max(1.0, float(height - scrim_y0))
+    for y in range(scrim_y0, height):
+        ratio = max(0.0, min(1.0, (y - scrim_y0) / scrim_span))
+        alpha = int(195 * (ratio ** 1.4))
         sd.line([(0, y), (width, y)], fill=(4, 6, 12, alpha))
+
+    persona = slot_cfg.get("personality") or {}
+    persona_top = persona.get("topTag") or slot_cfg["label"].upper()
+    seed_tag = f"{(abs(hash(topic['id'])) % 89) + 10}"
 
     scare_t = dur * 0.74
     httpd, port = serve_dir(work_dir)
@@ -763,7 +769,10 @@ def main():
                 # Top recording/slot tag
                 pill_x, pill_y = 28, 34
                 d.ellipse([pill_x, pill_y, pill_x + 16, pill_y + 16], fill=(*acc, 255 if int(t * 2) % 2 == 0 else 120))
-                top_txt = f"REC  03:13:{min(59, int(t)):02d}" if slot_cfg["style"] == "horror" else slot_cfg["label"].upper()
+                if slot_cfg["style"] == "horror":
+                    top_txt = f"REC  03:13:{min(59, int(t)):02d} // TAPE #{seed_tag}"
+                else:
+                    top_txt = persona_top.format(seed=seed_tag)
                 d.text((pill_x + 28, pill_y + 8), top_txt, font=f_small, fill=(240, 244, 255, 225), anchor="lm")
 
                 # Bottom pill badge + wrapped headline

@@ -11,6 +11,14 @@
     {
       "id": "trends",
       "label": "YT-1 Viral Trends",
+      "personality": {
+        "name": "Hype Radar Anchor",
+        "voice": "Fast breaking-news anchor with urgent FOMO energy and crisp leaderboard hype.",
+        "topTag": "LIVE RADAR // BREAKING",
+        "titleTemplate": "STOP SCROLLING! {topic} 🔥 #shorts #viral #trending",
+        "descIntro": "BREAKING: The internet is losing it over these 6 trends right now. Which one owned your feed today?",
+        "comment": "Drop your #1–#6 pick right now — which trend deserves the crown today? 🏆👇"
+      },
       "istTime": "09:00",
       "utcHour": 3,
       "utcMinute": 30,
@@ -33,6 +41,14 @@
     {
       "id": "gaming",
       "label": "YT-2 Gaming POV",
+      "personality": {
+        "name": "Adrenaline Speedrunner",
+        "voice": "High-voltage esports competitor energy — clutch callouts, trash-talk dares, zero hesitation.",
+        "topTag": "SPEEDRUN // CLUTCH POV",
+        "titleTemplate": "ONLY 1% SURVIVE: {topic} 🎮 #shorts #gaming",
+        "descIntro": "Zero brakes. Zero second chances. Would you clutch this POV or rage quit in 3 seconds?",
+        "comment": "Be honest — are you clutching this or getting eliminated on frame 1? Drop your next 3D game dare! 🎮🔥"
+      },
       "istTime": "12:00",
       "utcHour": 6,
       "utcMinute": 30,
@@ -129,6 +145,14 @@
     {
       "id": "science",
       "label": "YT-3 Tech & Science",
+      "personality": {
+        "name": "Calm Genius Engineer",
+        "voice": "Crisp, precise, curiosity-first educator revealing hidden mechanics layer by layer.",
+        "topTag": "LAB // PRECISION 3D",
+        "titleTemplate": "HOW IT ACTUALLY WORKS: {topic} ⚡ #shorts #science #tech",
+        "descIntro": "Most people use this every day without ever seeing the engineering inside. Here is the clean 3D breakdown:",
+        "comment": "Engineers & curious minds: what everyday machine should we explode into 3D layers next? 🔬👇"
+      },
       "istTime": "15:00",
       "utcHour": 9,
       "utcMinute": 30,
@@ -225,6 +249,14 @@
     {
       "id": "horror",
       "label": "YT-4 Horror POV",
+      "personality": {
+        "name": "Midnight Archivist",
+        "voice": "Cold, restrained found-footage narrator documenting 3 AM anomalies before the tape cuts.",
+        "topTag": "REC  03:13 // TAPE #{seed}",
+        "titleTemplate": "[FOUND FOOTAGE] {topic} 👁️ #shorts #horror #scary",
+        "descIntro": "FILE RECOVERED 03:13 AM. Do not watch with headphones in a dark room. Look closely at the background before it flickers.",
+        "comment": "Pause before the cut. Did you catch what moved in the shadows? Drop the timestamp… if you dare. 👁️"
+      },
       "istTime": "18:00",
       "utcHour": 12,
       "utcMinute": 30,
@@ -321,6 +353,14 @@
     {
       "id": "story",
       "label": "YT-5 History & Story",
+      "personality": {
+        "name": "Fireside Philosopher",
+        "voice": "Warm, poetic, reflective storyteller turning history and paradoxes into quiet wonder.",
+        "topTag": "ARCHIVE // CHAPTER 01",
+        "titleTemplate": "THINK ABOUT THIS: {topic} ✨ #shorts #story #history",
+        "descIntro": "Slow down for 20 seconds and think about this idea that outlived empires.",
+        "comment": "Which side of this paradox do you believe — and what story should we tell tomorrow night? ✨👇"
+      },
       "istTime": "21:00",
       "utcHour": 15,
       "utcMinute": 30,
