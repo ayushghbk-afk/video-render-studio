@@ -1,0 +1,110 @@
+name: auto-short
+
+on:
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "Slot ID (trends, gaming, science, horror, story)"
+        required: true
+        type: choice
+        options:
+          - trends
+          - gaming
+          - science
+          - horror
+          - story
+      job_id:
+        description: "Unique job identifier (used for release tag auto-<job_id>)"
+        required: false
+        type: string
+        default: ""
+      topic_id:
+        description: "Optional topic ID override from automation/slots.json"
+        required: false
+        type: string
+        default: ""
+      payload_json:
+        description: "Optional JSON payload (e.g. live trending items for trends slot)"
+        required: false
+        type: string
+        default: "{}"
+
+concurrency:
+  group: auto-short
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  render-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/cache@v4
+        id: pw-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-v1
+
+      - name: Install FFmpeg, Python deps, and Chromium
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install --quiet pillow numpy playwright
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+            playwright install --with-deps chromium
+          else
+            playwright install-deps chromium
+          fi
+
+      - name: Generate and render 3D Short
+        id: render
+        env:
+          INPUT_SLOT: ${{ inputs.slot }}
+          INPUT_JOB_ID: ${{ inputs.job_id }}
+          INPUT_TOPIC_ID: ${{ inputs.topic_id }}
+          INPUT_PAYLOAD_JSON: ${{ inputs.payload_json }}
+        run: |
+          JOB_ID="${INPUT_JOB_ID}"
+          if [ -z "$JOB_ID" ]; then
+            JOB_ID="${INPUT_SLOT}-$(date -u +%Y%m%d-%H%M%S)"
+          fi
+          echo "job_id=${JOB_ID}" >> "$GITHUB_OUTPUT"
+          mkdir -p out
+          python3 automation/generate_short.py \
+            --slot "$INPUT_SLOT" \
+            --job-id "$JOB_ID" \
+            --topic-id "$INPUT_TOPIC_ID" \
+            --payload-json "$INPUT_PAYLOAD_JSON" \
+            --out-dir out
+          ls -lh out/
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: auto-${{ steps.render.outputs.job_id }}
+          path: |
+            out/video.mp4
+            out/metadata.json
+            out/captions.srt
+
+      - name: Publish release for Cloudflare Worker uploader
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_ID: ${{ steps.render.outputs.job_id }}
+        run: |
+          TAG="auto-${JOB_ID}"
+          gh release create "$TAG" out/video.mp4 out/metadata.json out/captions.srt \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Auto Short ${JOB_ID}" \
+            --notes "Automated 3D YouTube Short render for slot '${{ inputs.slot }}'." \
+          || gh release upload "$TAG" out/video.mp4 out/metadata.json out/captions.srt \
+            --clobber \
+            --repo "$GITHUB_REPOSITORY"

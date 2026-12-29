@@ -1,0 +1,398 @@
+{
+  "timezone": "Asia/Kolkata",
+  "defaults": {
+    "width": 720,
+    "height": 1280,
+    "fps": 30,
+    "privacyStatus": "public",
+    "madeForKids": false
+  },
+  "slots": [
+    {
+      "id": "trends",
+      "label": "YT-1 Viral Trends",
+      "istTime": "09:00",
+      "utcHour": 3,
+      "utcMinute": 30,
+      "enabled": true,
+      "categoryId": "24",
+      "duration": 16,
+      "style": "trends",
+      "accent": "#00f5d4",
+      "bg": "#060913",
+      "description": "Live Top 6 Trending YouTube Shorts & viral topics recap (IN + US).",
+      "topics": [
+        {
+          "id": "live-viral-recap",
+          "label": "Top 6 Trending on YouTube Right Now",
+          "hook": "TOP 6 VIRAL RIGHT NOW",
+          "mode": "countdown"
+        }
+      ]
+    },
+    {
+      "id": "gaming",
+      "label": "YT-2 Gaming POV",
+      "istTime": "12:00",
+      "utcHour": 6,
+      "utcMinute": 30,
+      "enabled": true,
+      "categoryId": "20",
+      "duration": 12,
+      "style": "gaming",
+      "accent": "#ff2a85",
+      "bg": "#090414",
+      "description": "Fast 3D Gaming & Pop-Culture POV Shorts with neon lighting and bass drops.",
+      "topics": [
+        {
+          "id": "gta6-neon-chase",
+          "label": "GTA 6 Neon Highway Chase POV",
+          "hook": "GTA 6 3AM CHASE",
+          "badge": "GAME POV // 240 KM/H",
+          "beats": ["OUTRUN THE HELICOPTER", "NEON VICE STRIP", "FINAL DRIFT EXIT"],
+          "palette": ["#ff2a85", "#00f0ff", "#120526"],
+          "mode": "highway",
+          "tags": ["gta6", "gaming", "pov", "neon", "shorts", "viral", "3d", "cyberpunk"]
+        },
+        {
+          "id": "minecraft-diamond-rush",
+          "label": "Minecraft Deep Slate Diamond Rush POV",
+          "hook": "Y = -58 JACKPOT",
+          "badge": "MINECRAFT // HARDCORE",
+          "beats": ["MINING AT Y -58", "DIAMOND VEIN FOUND", "LAVA SURPRISE AHEAD"],
+          "palette": ["#22d3ee", "#f59e0b", "#090d16"],
+          "mode": "crystals",
+          "tags": ["minecraft", "diamonds", "gaming", "pov", "shorts", "viral", "3d"]
+        },
+        {
+          "id": "backrooms-sprint",
+          "label": "Escaping Backrooms Level 0 POV",
+          "hook": "DON'T STOP RUNNING",
+          "badge": "LEVEL 0 // ESCAPE",
+          "beats": ["LIGHTS FLICKERING", "FOOTSTEPS BEHIND YOU", "EXIT SIGN FOUND"],
+          "palette": ["#facc15", "#ef4444", "#171408"],
+          "mode": "corridor",
+          "tags": ["backrooms", "gaming", "pov", "escape", "shorts", "viral", "liminal"]
+        },
+        {
+          "id": "cyber-drift-arena",
+          "label": "Cyberpunk Drift Tunnel 300 KM/H",
+          "hook": "300 KM/H NO BRAKES",
+          "badge": "CYBER DRIFT // POV",
+          "beats": ["TURBO ENGAGED", "LASER GATE CLEAR", "HYPERDRIVE FINISH"],
+          "palette": ["#a855f7", "#22d3ee", "#090418"],
+          "mode": "tunnel",
+          "tags": ["cyberpunk", "racing", "drift", "gaming", "shorts", "viral", "3d"]
+        },
+        {
+          "id": "boss-arena-gate",
+          "label": "Entering The Final Boss Arena POV",
+          "hook": "HP: 1% // FINAL BOSS",
+          "badge": "SOULS MODE // POV",
+          "beats": ["FOG WALL CROSSED", "GIANT BLADE RISING", "ONE HIT LEFT"],
+          "palette": ["#f97316", "#facc15", "#140806"],
+          "mode": "arena",
+          "tags": ["eldenring", "bossfight", "gaming", "pov", "shorts", "viral", "3d"]
+        },
+        {
+          "id": "orbital-station-breach",
+          "label": "Zero-G Space Station Breach POV",
+          "hook": "OXYGEN: 12 SECONDS",
+          "badge": "ORBITAL // RED ALERT",
+          "beats": ["AIRLOCK CRACKED", "MAG BOOTS LOCKED", "ESCAPE POD REACHED"],
+          "palette": ["#38bdf8", "#f43f5e", "#040812"],
+          "mode": "tunnel",
+          "tags": ["scifi", "space", "gaming", "pov", "shorts", "viral", "3d"]
+        },
+        {
+          "id": "neon-glass-bridge",
+          "label": "Neon Glass Bridge Final Jump POV",
+          "hook": "50/50 LAST TILE",
+          "badge": "SURVIVAL // ROUND 6",
+          "beats": ["LEFT OR RIGHT?", "GLASS CRACKING", "LEAP OF FAITH"],
+          "palette": ["#10b981", "#f43f5e", "#050b12"],
+          "mode": "highway",
+          "tags": ["squidgame", "survival", "gaming", "pov", "shorts", "viral", "3d"]
+        },
+        {
+          "id": "sky-obby-impossible",
+          "label": "Impossible Sky Obby At 10,000 Feet",
+          "hook": "DON'T LOOK DOWN",
+          "badge": "OBBY // EXTREME",
+          "beats": ["10,000 FT UP", "MOVING PLATFORMS", "WORLD RECORD LANDING"],
+          "palette": ["#38bdf8", "#fde047", "#061020"],
+          "mode": "crystals",
+          "tags": ["roblox", "obby", "parkour", "gaming", "shorts", "viral", "3d"]
+        }
+      ]
+    },
+    {
+      "id": "science",
+      "label": "YT-3 Tech & Science",
+      "istTime": "15:00",
+      "utcHour": 9,
+      "utcMinute": 30,
+      "enabled": true,
+      "categoryId": "28",
+      "duration": 18,
+      "style": "science",
+      "accent": "#38bdf8",
+      "bg": "#060e1c",
+      "description": "3D Exploded-View Tech, Engineering & Physics Explainer Shorts.",
+      "topics": [
+        {
+          "id": "fiber-optic-light",
+          "label": "How Fiber Optics Shoot Data At Light Speed",
+          "hook": "INTERNET = GLASS LIGHT",
+          "badge": "OPTICS // EXPLAINED",
+          "beats": ["LASER PULSE ENTERS", "TOTAL INTERNAL BOUNCE", "100 GBPS ARRIVES"],
+          "palette": ["#38bdf8", "#a78bfa", "#060e1c"],
+          "mode": "wave",
+          "tags": ["science", "fiberoptics", "internet", "tech", "explained", "shorts", "3d"]
+        },
+        {
+          "id": "lithium-battery-core",
+          "label": "Inside A Lithium-Ion Battery In 3D",
+          "hook": "HOW BATTERIES STORE POWER",
+          "badge": "ENERGY // CUTAWAY",
+          "beats": ["ANODE & CATHODE", "IONS CROSS SEPARATOR", "FAST CHARGE HEAT"],
+          "palette": ["#10b981", "#facc15", "#071316"],
+          "mode": "layers",
+          "tags": ["battery", "ev", "tech", "science", "engineering", "shorts", "3d"]
+        },
+        {
+          "id": "gpu-transistor-die",
+          "label": "How AI GPUs Run Trillions Of Math Ops",
+          "hook": "80 BILLION TRANSISTORS",
+          "badge": "SILICON // 3D VIEW",
+          "beats": ["WAFER GRID LAYOUT", "PARALLEL TENSOR CORES", "HEATPIPE COOLING"],
+          "palette": ["#22d3ee", "#84cc16", "#071018"],
+          "mode": "matrix",
+          "tags": ["gpu", "ai", "nvidia", "chip", "tech", "science", "shorts", "3d"]
+        },
+        {
+          "id": "jet-turbine-core",
+          "label": "Inside A Jet Engine At 1,500°C",
+          "hook": "100,000 LBS OF THRUST",
+          "badge": "AEROSPACE // 3D",
+          "beats": ["FAN PULLS AIR IN", "COMPRESSOR SQUEEZES", "TURBINE IGNITES THRUST"],
+          "palette": ["#f97316", "#38bdf8", "#0b0e18"],
+          "mode": "turbine",
+          "tags": ["jetengine", "aviation", "engineering", "science", "shorts", "3d"]
+        },
+        {
+          "id": "gps-atomic-clock",
+          "label": "How GPS Knows Your Spot To 1 Meter",
+          "hook": "TIME = YOUR LOCATION",
+          "badge": "ORBITAL // PHYSICS",
+          "beats": ["4 SATELLITE LOCK", "NANOSECOND TIMING", "RELATIVITY FIX"],
+          "palette": ["#60a5fa", "#fbbf24", "#040a18"],
+          "mode": "orbit",
+          "tags": ["gps", "satellites", "physics", "space", "science", "shorts", "3d"]
+        },
+        {
+          "id": "oled-pixel-stack",
+          "label": "How OLED Screens Make True Pure Black",
+          "hook": "SELF-LIT PIXELS",
+          "badge": "DISPLAY // MACRO",
+          "beats": ["NO BACKLIGHT LAYER", "RGB ORGANIC DIODES", "INFINITE CONTRAST"],
+          "palette": ["#ec4899", "#38bdf8", "#05070e"],
+          "mode": "layers",
+          "tags": ["oled", "display", "tech", "smartphone", "science", "shorts", "3d"]
+        },
+        {
+          "id": "quantum-qubit-trap",
+          "label": "How A Quantum Computer Holds A Qubit",
+          "hook": "0 AND 1 AT ONCE",
+          "badge": "QUANTUM // PHYSICS",
+          "beats": ["SUPERPOSITION STATE", "NEAR ABSOLUTE ZERO", "ENTANGLED READOUT"],
+          "palette": ["#c084fc", "#22d3ee", "#08061a"],
+          "mode": "orbit",
+          "tags": ["quantum", "physics", "computer", "science", "tech", "shorts", "3d"]
+        },
+        {
+          "id": "induction-motor",
+          "label": "How Invisible Magnets Spin An EV Motor",
+          "hook": "ZERO FUEL // PURE TORQUE",
+          "badge": "ELECTROMAGNETICS",
+          "beats": ["3-PHASE STATOR FIELD", "ROTOR CHASES FLUX", "INSTANT TORQUE"],
+          "palette": ["#f59e0b", "#38bdf8", "#090f1a"],
+          "mode": "turbine",
+          "tags": ["motor", "ev", "physics", "tesla", "engineering", "shorts", "3d"]
+        }
+      ]
+    },
+    {
+      "id": "horror",
+      "label": "YT-4 Horror POV",
+      "istTime": "18:00",
+      "utcHour": 12,
+      "utcMinute": 30,
+      "enabled": true,
+      "categoryId": "24",
+      "duration": 11,
+      "style": "horror",
+      "accent": "#ff2e44",
+      "bg": "#030306",
+      "description": "3 AM Horror, Liminal Space & Analog Suspense 3D POV Shorts.",
+      "topics": [
+        {
+          "id": "elevator-floor-13",
+          "label": "The Elevator Stopped On Floor 13 At 3 AM",
+          "hook": "DOORS OPENING...",
+          "badge": "03:13 AM // ELEVATOR",
+          "beats": ["NO FLOOR 13 EXISTS", "SHADOW IN THE GAP", "IT SAW YOU"],
+          "palette": ["#ff2e44", "#fbbf24", "#040306"],
+          "mode": "doors",
+          "tags": ["horror", "scary", "3am", "elevator", "pov", "shorts", "viral", "creepy"]
+        },
+        {
+          "id": "empty-subway-car",
+          "label": "The Last Subway Car Was Not Empty",
+          "hook": "LIGHTS JUST CUT OUT",
+          "badge": "03:22 AM // SUBWAY",
+          "beats": ["CAR 4 IS EMPTY", "FLICKER #3: CLOSER", "TURN AROUND NOW"],
+          "palette": ["#ef4444", "#60a5fa", "#030408"],
+          "mode": "hall",
+          "tags": ["horror", "subway", "liminal", "scary", "shorts", "viral", "pov"]
+        },
+        {
+          "id": "peephole-knock",
+          "label": "Someone Knocked From Inside The Hallway",
+          "hook": "3:07 AM KNOCKING",
+          "badge": "03:07 AM // ROOM 404",
+          "beats": ["CHECK THE PEEPHOLE", "HALLWAY IS EMPTY", "IT'S RIGHT BELOW"],
+          "palette": ["#f97316", "#ff1f38", "#050304"],
+          "mode": "doors",
+          "tags": ["horror", "scary", "3am", "peephole", "creepy", "shorts", "viral"]
+        },
+        {
+          "id": "hospital-corridor",
+          "label": "Abandoned Hospital Hallway At 3 AM",
+          "hook": "WHEELCHAIR MOVED",
+          "badge": "03:41 AM // WARD B",
+          "beats": ["MOTION SENSOR BEEP", "END OF CORRIDOR", "DON'T BLINK"],
+          "palette": ["#22d3ee", "#ff2540", "#020608"],
+          "mode": "hall",
+          "tags": ["horror", "hospital", "analoghorror", "scary", "shorts", "viral"]
+        },
+        {
+          "id": "basement-stairs",
+          "label": "Never Count The Basement Stairs At Night",
+          "hook": "THERE ARE 14 STEPS",
+          "badge": "03:09 AM // BASEMENT",
+          "beats": ["STEP 12... 13... 14...", "WHY IS IT 15?", "SOMETHING GRABBED"],
+          "palette": ["#f59e0b", "#ff2e44", "#040302"],
+          "mode": "stairs",
+          "tags": ["horror", "basement", "3am", "scary", "shorts", "viral", "pov"]
+        },
+        {
+          "id": "parking-garage-b4",
+          "label": "Alone In Parking Garage Level B4",
+          "hook": "CAR ALARM AT B4",
+          "badge": "03:55 AM // LEVEL B4",
+          "beats": ["ONE LIGHT LEFT", "FOOTSTEPS ECHOING", "BEHIND THE PILLAR"],
+          "palette": ["#eab308", "#ff1e35", "#040504"],
+          "mode": "hall",
+          "tags": ["horror", "liminal", "garage", "scary", "shorts", "viral", "3d"]
+        },
+        {
+          "id": "closet-crack",
+          "label": "My Closet Door Opened By One Inch",
+          "hook": "IT WAS LOCKED",
+          "badge": "03:18 AM // BEDROOM",
+          "beats": ["FLASHLIGHT ON CRACK", "TWO EYES BLINKED", "DOOR SLAMS OPEN"],
+          "palette": ["#fb7185", "#ef4444", "#030305"],
+          "mode": "doors",
+          "tags": ["horror", "closet", "3am", "scary", "pov", "shorts", "viral"]
+        },
+        {
+          "id": "foggy-highway-figure",
+          "label": "Something Stood In The Fog At 3 AM",
+          "hook": "HEADLIGHTS FLICKER",
+          "badge": "03:33 AM // MILE 77",
+          "beats": ["DEAD END FOG", "FIGURE ON ROAD", "ON THE HOOD"],
+          "palette": ["#e2e8f0", "#ff2233", "#030407"],
+          "mode": "stairs",
+          "tags": ["horror", "highway", "fog", "scary", "shorts", "viral", "3d"]
+        }
+      ]
+    },
+    {
+      "id": "story",
+      "label": "YT-5 History & Story",
+      "istTime": "21:00",
+      "utcHour": 15,
+      "utcMinute": 30,
+      "enabled": false,
+      "categoryId": "27",
+      "duration": 20,
+      "style": "story",
+      "accent": "#fbbf24",
+      "bg": "#0b0914",
+      "description": "Cinematic Micro-Story, History & Philosophy 3D Shorts (optional 5th slot).",
+      "topics": [
+        {
+          "id": "fermi-paradox",
+          "label": "Why The Universe Feels So Terrifyingly Quiet",
+          "hook": "WHERE IS EVERYONE?",
+          "badge": "FERMI PARADOX",
+          "beats": ["2 TRILLION GALAXIES", "THE GREAT FILTER", "ARE WE FIRST?"],
+          "palette": ["#fbbf24", "#60a5fa", "#090714"],
+          "mode": "cosmos",
+          "tags": ["space", "fermiparadox", "philosophy", "story", "history", "shorts", "3d"]
+        },
+        {
+          "id": "voyager-golden-record",
+          "label": "The Message Humans Sent Beyond The Stars",
+          "hook": "15 BILLION MILES AWAY",
+          "badge": "1977 // VOYAGER 1",
+          "beats": ["LAUNCHED IN 1977", "GOLD SOUND DISC", "OUTLIVES EARTH"],
+          "palette": ["#f59e0b", "#38bdf8", "#070812"],
+          "mode": "cosmos",
+          "tags": ["voyager", "nasa", "history", "space", "story", "shorts", "3d"]
+        },
+        {
+          "id": "library-of-alexandria",
+          "label": "What Humanity Lost When Alexandria Burned",
+          "hook": "500,000 LOST SCROLLS",
+          "badge": "ANCIENT HISTORY",
+          "beats": ["WORLD'S FIRST VAULT", "CENTURIES OF SCIENCE", "ASHES & MEMORY"],
+          "palette": ["#fb923c", "#fde047", "#140b07"],
+          "mode": "monolith",
+          "tags": ["history", "alexandria", "ancient", "story", "shorts", "3d"]
+        },
+        {
+          "id": "ship-of-theseus",
+          "label": "If Every Piece Changes, Are You Still You?",
+          "hook": "IDENTITY PARADOX",
+          "badge": "PHILOSOPHY // 3D",
+          "beats": ["REPLACE 1 PLANK", "REPLACE ALL 1000", "WHICH ONE IS REAL?"],
+          "palette": ["#a78bfa", "#fbbf24", "#0c0a1a"],
+          "mode": "monolith",
+          "tags": ["philosophy", "paradox", "mindblowing", "story", "shorts", "3d"]
+        },
+        {
+          "id": "time-dilation-twins",
+          "label": "Why One Twin Ages 10x Slower In Space",
+          "hook": "TIME IS NOT FIXED",
+          "badge": "EINSTEIN // 1905",
+          "beats": ["SPEED 99% OF LIGHT", "CLOCKS SLOW DOWN", "RETURN TO FUTURE"],
+          "palette": ["#38bdf8", "#fbbf24", "#060918"],
+          "mode": "cosmos",
+          "tags": ["relativity", "einstein", "time", "science", "story", "shorts", "3d"]
+        },
+        {
+          "id": "butterfly-effect-1961",
+          "label": "How A Rounding Error Discovered Chaos Theory",
+          "hook": "0.506127 vs 0.506",
+          "badge": "CHAOS // 1961",
+          "beats": ["TINY 0.0001 SHIFT", "WHOLE WEATHER FLIPS", "FUTURE UNKNOWABLE"],
+          "palette": ["#22d3ee", "#f472b6", "#0a0716"],
+          "mode": "monolith",
+          "tags": ["chaos", "history", "math", "story", "philosophy", "shorts", "3d"]
+        }
+      ]
+    }
+  ]
+}
