@@ -99,13 +99,78 @@ def build_srt(segments) -> str:
     return "\n".join(lines).strip() + "\n"
 
 
+ALLOWED_MODES = {
+    "trends": ["countdown"],
+    "gaming": ["highway", "crystals", "corridor", "tunnel", "arena"],
+    "science": ["wave", "layers", "matrix", "turbine", "orbit"],
+    "horror": ["doors", "hall", "stairs"],
+    "story": ["cosmos", "monolith"],
+}
+
+
+def valid_hex(h: str, fallback: str) -> str:
+    s = str(h or "").strip()
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", s):
+        return s
+    return fallback
+
+
 def pick_topic(slot_cfg: dict, topic_id: str, payload: dict) -> dict:
+    slot_id = slot_cfg["id"]
     topics = slot_cfg.get("topics") or []
+    allowed = ALLOWED_MODES.get(slot_id, ["countdown"])
+
+    # Prefer live AI-invented topic when provided by the autonomous Worker brain
+    ai = payload.get("aiTopic")
+    if isinstance(ai, dict) and ai.get("label"):
+        pal_raw = ai.get("palette") if isinstance(ai.get("palette"), list) else []
+        def_acc = slot_cfg.get("accent", "#00f5d4")
+        def_bg = slot_cfg.get("bg", "#060913")
+        palette = [
+            valid_hex(pal_raw[0] if len(pal_raw) > 0 else "", def_acc),
+            valid_hex(pal_raw[1] if len(pal_raw) > 1 else "", "#38bdf8"),
+            valid_hex(pal_raw[2] if len(pal_raw) > 2 else "", def_bg),
+        ]
+        mode = ai.get("mode") if ai.get("mode") in allowed else allowed[0]
+        if slot_id == "trends":
+            items = payload.get("trends") or ai.get("items") or []
+            if items:
+                return {
+                    "id": str(ai.get("id") or topic_id or "ai-viral-recap")[:48],
+                    "label": clean_text(ai.get("label"), 70),
+                    "hook": clean_text(ai.get("hook") or "TOP 6 VIRAL NOW", 28),
+                    "badge": clean_text(ai.get("badge") or "LIVE TRENDING // IN + US", 30),
+                    "palette": palette,
+                    "mode": "countdown",
+                    "items": items[:6],
+                    "tags": [clean_text(t, 24).replace(" ", "") for t in (ai.get("tags") or []) if t][:12] or ["trending", "viral", "youtube", "shorts"],
+                    "customTitle": str(ai.get("title") or "").strip()[:100],
+                    "customDescIntro": str(ai.get("descIntro") or "").strip()[:280],
+                    "customComment": str(ai.get("comment") or "").strip()[:260],
+                }
+        else:
+            beats = [clean_text(b, 32) for b in (ai.get("beats") or []) if str(b).strip()][:4]
+            if len(beats) < 3:
+                beats = [clean_text(ai.get("hook") or ai.get("label"), 28), clean_text(ai.get("label"), 28), "WAIT FOR THE END"]
+            return {
+                "id": re.sub(r"[^a-zA-Z0-9_-]", "-", str(ai.get("id") or topic_id or f"ai-{slot_id}"))[:48],
+                "label": clean_text(ai.get("label"), 72),
+                "hook": clean_text(ai.get("hook") or beats[0], 28),
+                "badge": clean_text(ai.get("badge") or slot_cfg["label"].upper(), 28),
+                "beats": beats,
+                "palette": palette,
+                "mode": mode,
+                "tags": [clean_text(t, 24).replace(" ", "").lower() for t in (ai.get("tags") or []) if t][:12] or [slot_id, "shorts", "3d"],
+                "customTitle": str(ai.get("title") or "").strip()[:100],
+                "customDescIntro": str(ai.get("descIntro") or "").strip()[:280],
+                "customComment": str(ai.get("comment") or "").strip()[:260],
+            }
+
     if topic_id:
         for t in topics:
             if t.get("id") == topic_id:
                 return dict(t)
-    if slot_cfg["id"] == "trends":
+    if slot_id == "trends":
         items = payload.get("trends") or []
         if not items:
             items = [
@@ -588,9 +653,10 @@ def build_metadata(slot_cfg: dict, topic: dict, dur: float, job_id: str):
     accent_rgb = hex_to_rgb((topic.get("palette") or [slot_cfg.get("accent")])[0])
     persona = slot_cfg.get("personality") or {}
     persona_name = persona.get("name") or slot_cfg["label"]
-    desc_intro = persona.get("descIntro") or f"{topic['label']} — rendered in 3D!"
+    desc_intro = topic.get("customDescIntro") or persona.get("descIntro") or f"{topic['label']} — rendered in 3D!"
     title_tpl = persona.get("titleTemplate") or "{topic} #shorts"
-    comment = persona.get("comment") or "What should we animate next? 👇"
+    comment = topic.get("customComment") or persona.get("comment") or "What should we animate next? 👇"
+    custom_title = str(topic.get("customTitle") or "").strip()
 
     if slot_id == "trends":
         items = topic.get("items") or []
@@ -614,7 +680,9 @@ def build_metadata(slot_cfg: dict, topic: dict, dur: float, job_id: str):
             srt_segs.append((t0, t1, f"Number {rank}: {clean_text(it.get('title', ''), 70)} {vtxt}".strip()))
             desc_lines.append(f"{int(t0)//60}:{int(t0)%60:02d} #{rank} - {clean_text(it.get('title', ''), 80)} ({vtxt})")
         desc_lines += ["", "#shorts #viral #trending #top6 #youtube #3d"]
-        title = title_tpl.format(topic="Top 6 VIRAL Things on YouTube")[:100]
+        title = (custom_title if custom_title else title_tpl.format(topic="Top 6 VIRAL Things on YouTube"))[:100]
+        if "#shorts" not in title.lower():
+            title = (title[:90].rstrip() + " #shorts")[:100]
     else:
         beats = topic.get("beats") or [topic.get("hook", ""), topic.get("label", ""), "SUBSCRIBE FOR MORE"]
         per = dur / len(beats)
@@ -635,11 +703,15 @@ def build_metadata(slot_cfg: dict, topic: dict, dur: float, job_id: str):
             desc_lines.append(f"{int(t0)//60}:{int(t0)%60:02d} {beat}")
         tag_line = " ".join(f"#{tg}" for tg in (topic.get("tags") or [])[:8])
         desc_lines += ["", tag_line]
-        # Fit topic cleanly into template while keeping title <= 100 chars
-        overhead = len(title_tpl.replace("{topic}", ""))
-        max_topic_len = max(20, 98 - overhead)
-        base_topic = clean_text(topic["label"], max_topic_len)
-        title = title_tpl.format(topic=base_topic)[:100]
+        if custom_title:
+            title = custom_title[:100]
+            if "#shorts" not in title.lower():
+                title = (title[:90].rstrip() + " #shorts")[:100]
+        else:
+            overhead = len(title_tpl.replace("{topic}", ""))
+            max_topic_len = max(20, 98 - overhead)
+            base_topic = clean_text(topic["label"], max_topic_len)
+            title = title_tpl.format(topic=base_topic)[:100]
 
     tags = list(dict.fromkeys(["shorts", "3d", "threejs", slot_id] + list(topic.get("tags") or [])))[:15]
     meta = {

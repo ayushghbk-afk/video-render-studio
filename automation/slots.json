@@ -364,7 +364,7 @@
       "istTime": "21:00",
       "utcHour": 15,
       "utcMinute": 30,
-      "enabled": false,
+      "enabled": true,
       "categoryId": "27",
       "duration": 20,
       "style": "story",
