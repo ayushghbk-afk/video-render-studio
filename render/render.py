@@ -163,15 +163,13 @@ def get_segment(t):
     return SEGMENTS[-1]
 
 
-def draw_centered_pill(draw, cx, cy, text, font, text_col, bg_col, border_col, pad_x=28, pad_y=14, radius=18):
+def draw_centered_text(draw, cx, cy, text, font, text_col, stroke_w=5):
     bbox = draw.textbbox((0, 0), text, font=font)
     tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    x0 = cx - tw // 2 - pad_x
-    y0 = cy - th // 2 - pad_y
-    x1 = cx + tw // 2 + pad_x
-    y1 = cy + th // 2 + pad_y
-    draw.rounded_rectangle([x0, y0, x1, y1], radius=radius, fill=bg_col, outline=border_col, width=3)
-    draw.text((cx - tw // 2, cy - th // 2 - bbox[1] // 2), text, font=font, fill=text_col, stroke_width=2, stroke_fill=(0, 0, 0))
+    x = cx - tw // 2
+    y = cy - th // 2 - bbox[1] // 2
+    draw.text((x + 3, y + 4), text, font=font, fill=(0, 0, 0, 170))
+    draw.text((x, y), text, font=font, fill=text_col, stroke_width=stroke_w, stroke_fill=(0, 0, 0))
 
 
 def process_video(w, h, fps, mixed_wav):
@@ -274,24 +272,24 @@ def process_video(w, h, fps, mixed_wav):
             r = int(prad[p])
             draw.ellipse([px[p] - r, py[p] - r, px[p] + r, py[p] + r], fill=(*accent, 190))
 
-        # Top HUD tag (safe zone y=270)
-        draw_centered_pill(draw, w // 2, 270, top_tag, f_tag, WHITE, (12, 16, 24, 210), (*accent, 235), pad_x=26, pad_y=12)
+        # Top HUD tag (safe zone y=270) — directly on video, no background
+        draw_centered_text(draw, w // 2, 270, top_tag, f_tag, WHITE, stroke_w=4)
 
-        # Main VS / Round card (safe zone y=430..560)
+        # Main VS / Round text (safe zone y=430..560) — directly on video, no background
         slam_offset = int(-35 * slam_e)
         if mode == "vs":
-            draw_centered_pill(draw, w // 2, 430 + slam_offset, main_title, f_vs, WHITE, (10, 12, 18, 225), (*accent, 245), pad_x=30, pad_y=18)
-            draw_centered_pill(draw, w // 2, 535 + slam_offset, sub_title, f_sub, accent, (10, 12, 18, 210), (255, 255, 255, 160), pad_x=24, pad_y=11)
+            draw_centered_text(draw, w // 2, 430 + slam_offset, main_title, f_vs, WHITE, stroke_w=6)
+            draw_centered_text(draw, w // 2, 520 + slam_offset, sub_title, f_sub, accent, stroke_w=4)
         elif mode == "winner":
-            draw_centered_pill(draw, w // 2, 440 + slam_offset, main_title, f_win, CYAN, (8, 16, 28, 235), (0, 229, 255, 255), pad_x=40, pad_y=22)
-            draw_centered_pill(draw, w // 2, 560 + slam_offset, sub_title, f_sub, WHITE, (8, 16, 28, 215), (255, 210, 63, 230), pad_x=26, pad_y=12)
+            draw_centered_text(draw, w // 2, 440 + slam_offset, main_title, f_win, CYAN, stroke_w=7)
+            draw_centered_text(draw, w // 2, 545 + slam_offset, sub_title, f_sub, WHITE, stroke_w=4)
         else:
-            draw_centered_pill(draw, w // 2, 435 + slam_offset, main_title, f_title, accent, (10, 14, 20, 230), (*accent, 250), pad_x=36, pad_y=18)
-            draw_centered_pill(draw, w // 2, 540 + slam_offset, sub_title, f_sub, WHITE, (10, 14, 20, 210), (*accent, 180), pad_x=24, pad_y=11)
+            draw_centered_text(draw, w // 2, 435 + slam_offset, main_title, f_title, accent, stroke_w=6)
+            draw_centered_text(draw, w // 2, 525 + slam_offset, sub_title, f_sub, WHITE, stroke_w=4)
 
-        # Bottom Scoreboard (safe zone y=1520)
+        # Bottom Scoreboard (safe zone y=1520) — directly on video, no background
         score_text = f"CLAUDE CODE   {score}   ANTIGRAVITY"
-        draw_centered_pill(draw, w // 2, 1520, score_text, f_score, WHITE, (10, 12, 18, 220), (*accent, 235), pad_x=30, pad_y=14)
+        draw_centered_text(draw, w // 2, 1520, score_text, f_score, WHITE, stroke_w=5)
 
         out_img = Image.alpha_composite(frame_img, overlay).convert("RGB")
         enc.stdin.write(out_img.tobytes())
