@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""High-energy beat-synced video FX & audio mix renderer for render/source.mp4."""
+"""Claude Code vs Antigravity — high-energy beat-synced VS edit & SFX mix."""
 
 import json
 import math
@@ -7,21 +7,51 @@ import os
 import subprocess
 import wave
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFont
 
 SRC = "render/source.mp4"
 OUT = "video.mp4"
 SR = 44100
 
-# Detected beat/onset and scene-cut timestamps (seconds)
 BEATS = [
-    0.40, 1.00, 1.60, 8.00, 8.50, 9.10, 10.70, 11.50, 13.10,
-    15.50, 16.90, 17.60, 18.70, 19.30, 20.80, 21.80, 26.60,
-    27.50, 28.20, 28.70, 29.90, 30.90, 31.40, 32.30, 33.80, 34.50,
+    0.10, 0.80, 1.50, 2.10, 2.90, 3.40, 3.90, 4.60, 5.20, 6.20, 6.80, 7.30,
+    7.80, 9.10, 9.60, 10.20, 11.20, 11.70, 12.20, 13.20, 14.30, 15.30, 15.80,
+    16.40, 17.00, 17.60, 18.20, 19.10, 19.80, 20.50, 21.80, 22.30, 23.40,
+    23.90, 24.40, 25.30, 25.90, 26.50,
 ]
-DROPS = [1.00, 15.50, 18.70, 21.80, 26.60, 29.90, 32.30]
-CUTS = [0.40, 1.93, 6.27, 10.23, 12.07, 18.93, 19.17, 19.33, 19.47, 21.03, 26.00, 28.00, 30.00, 32.00]
-INVERT_TIMES = [15.50, 18.70, 26.60]
+DROPS = [0.10, 3.40, 5.20, 7.30, 9.60, 11.70, 14.30, 16.40, 19.10, 21.80, 23.40]
+INVERT_TIMES = [21.80, 23.40]
+
+ORANGE = (255, 122, 56)
+CYAN = (0, 229, 255)
+WHITE = (255, 255, 255)
+GOLD = (255, 210, 63)
+
+# Timeline segments: (start, end, mode, top_tag, main_title, sub_title, score, accent)
+SEGMENTS = [
+    (0.00, 3.40, "vs", "AI CODING SHOWDOWN", "CLAUDE CODE  VS  ANTIGRAVITY", "WHO RULES THE TERMINAL & IDE?", "0  -  0", CYAN),
+    (3.40, 5.20, "claude", "ROUND 1 // AUTONOMY", "CLAUDE CODE", "TERMINAL-FIRST • STEP-BY-STEP", "0  -  0", ORANGE),
+    (5.20, 7.30, "agy", "ROUND 1 // AUTONOMY", "ANTIGRAVITY", "FULL IDE + BROWSER + SUBAGENTS", "0  -  1", CYAN),
+    (7.30, 9.60, "claude", "ROUND 2 // TOOLS & MCP", "CLAUDE CODE", "CLI + BASH + MCP SERVERS", "1  -  1", ORANGE),
+    (9.60, 11.70, "agy", "ROUND 2 // TOOLS & MCP", "ANTIGRAVITY", "NATIVE BROWSER • ARTIFACTS • MCP", "1  -  2", CYAN),
+    (11.70, 14.30, "claude", "ROUND 3 // MULTI-AGENT", "CLAUDE CODE", "PARALLEL SUBAGENT TASKS", "1  -  2", ORANGE),
+    (14.30, 16.40, "agy", "ROUND 3 // MULTI-AGENT", "ANTIGRAVITY", "SWARM + PYTHON WORKFLOWS", "1  -  3", CYAN),
+    (16.40, 19.10, "claude", "ROUND 4 // LIVE PREVIEW", "CLAUDE CODE", "FAST TEXT & CODE DIFFS", "1  -  3", ORANGE),
+    (19.10, 21.80, "agy", "ROUND 4 // LIVE PREVIEW", "ANTIGRAVITY", "BUILT-IN CHROME + LIVE SCREEN", "1  -  4", CYAN),
+    (21.80, 23.40, "vs", "FINAL SCORE", "CLAUDE CODE  1  :  4  ANTIGRAVITY", "CALCULATING WINNER...", "1  -  4", GOLD),
+    (23.40, 28.35, "winner", "SHOWDOWN WINNER", "ANTIGRAVITY", "FULL-STACK AGENTIC DOMINATION", "1  -  4", CYAN),
+]
+
+
+def load_font(size):
+    candidates = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+    ]
+    for p in candidates:
+        if os.path.exists(p):
+            return ImageFont.truetype(p, size)
+    return ImageFont.load_default()
 
 
 def probe_video(path):
@@ -59,100 +89,50 @@ def add_mono(buf_l, buf_r, start_t, sig, gain_l=1.0, gain_r=1.0):
     buf_r[i0:i1] += seg * gain_r
 
 
-def synth_fx_and_music(duration, out_wav):
+def synth_sfx(duration, out_wav):
     n = int(duration * SR)
     buf_l = np.zeros(n, dtype=np.float64)
     buf_r = np.zeros(n, dtype=np.float64)
-    rng = np.random.default_rng(42)
+    rng = np.random.default_rng(99)
 
-    # 1. Sub-bass 808 drops on DROPS and strong BEATS
+    # 808 sub drops + impact slams on every round/drop
     for t_drop in DROPS:
-        d = 0.75
+        d = 0.65
         t = np.linspace(0, d, int(d * SR), endpoint=False)
-        freq = 44.0 + 75.0 * np.exp(-t * 18.0)
+        freq = 45.0 + 95.0 * np.exp(-t * 22.0)
         phase = 2.0 * np.pi * np.cumsum(freq) / SR
-        env = np.exp(-t * 4.2) * np.minimum(1.0, t / 0.006)
-        sub = np.tanh(1.8 * np.sin(phase)) * env * 0.58
+        env = np.exp(-t * 4.8) * np.minimum(1.0, t / 0.005)
+        sub = np.tanh(1.9 * np.sin(phase)) * env * 0.52
         add_mono(buf_l, buf_r, t_drop, sub, 1.0, 1.0)
 
-    # 2. Driving phonk/trap beat + metallic cowbell melody from 15.5s to 34.5s
-    bpm = 130.0
-    step = 60.0 / bpm / 2.0  # 8th note (~0.2307s)
-    notes_hz = [293.66, 349.23, 392.00, 440.00, 392.00, 349.23, 329.63, 293.66]  # D minor vibe
-    t_cur = 15.50
-    idx = 0
-    while t_cur < min(duration - 0.5, 34.5):
-        # Kick on even 8th notes
-        if idx % 2 == 0:
-            kd = 0.22
-            tk = np.linspace(0, kd, int(kd * SR), endpoint=False)
-            kf = 48.0 + 110.0 * np.exp(-tk * 35.0)
-            kph = 2.0 * np.pi * np.cumsum(kf) / SR
-            kick = np.tanh(2.0 * np.sin(kph)) * np.exp(-tk * 12.0) * 0.42
-            add_mono(buf_l, buf_r, t_cur, kick, 1.0, 1.0)
+        # Crisp whoosh right into the drop
+        if t_drop > 0.25:
+            wd = 0.30
+            tw = np.linspace(0, wd, int(wd * SR), endpoint=False)
+            whoosh = rng.normal(0, 1, len(tw)) * (np.sin(np.pi * tw / wd) ** 1.6) * 0.24
+            add_mono(buf_l, buf_r, t_drop - 0.20, whoosh, 0.85, 1.15)
 
-        # Clap/snare on beat 2 & 4 (idx % 4 == 2)
-        if idx % 4 == 2:
-            sd = 0.16
-            ts = np.linspace(0, sd, int(sd * SR), endpoint=False)
-            noise = rng.normal(0, 1, len(ts))
-            body = np.sin(2.0 * np.pi * 185.0 * ts) * np.exp(-ts * 22.0)
-            snare = (noise * np.exp(-ts * 18.0) * 0.65 + body * 0.5) * 0.30
-            add_mono(buf_l, buf_r, t_cur, snare, 0.95, 1.05)
-
-        # Crisp hi-hat on every 8th + occasional 16th roll
-        hd = 0.05
-        th = np.linspace(0, hd, int(hd * SR), endpoint=False)
-        hat = rng.normal(0, 1, len(th)) * np.exp(-th * 80.0) * 0.14
-        pan = 0.85 if idx % 2 == 0 else 1.15
-        add_mono(buf_l, buf_r, t_cur, hat, pan, 2.0 - pan)
-
-        # Phonk cowbell / FM lead pluck
-        f0 = notes_hz[idx % len(notes_hz)]
-        cd = 0.18
-        tc = np.linspace(0, cd, int(cd * SR), endpoint=False)
-        mod = np.sin(2.0 * np.pi * f0 * 1.414 * tc) * 1.5 * np.exp(-tc * 20.0)
-        bell = np.sin(2.0 * np.pi * f0 * tc + mod) * np.exp(-tc * 11.0) * 0.16
-        add_mono(buf_l, buf_r, t_cur, bell, 1.1 if idx % 2 == 0 else 0.9, 0.9 if idx % 2 == 0 else 1.1)
-
-        t_cur += step
-        idx += 1
-
-    # 3. Tension risers before major drops (15.5, 21.8, 26.6)
-    for target in [15.50, 21.80, 26.60]:
-        rd = 2.2
-        start = max(0.0, target - rd - 0.06)
+    # Tension risers before 21.8s (final score) and 23.4s (winner)
+    for target, rd in [(21.80, 1.8), (23.40, 1.3)]:
+        start = max(0.0, target - rd - 0.05)
         tr = np.linspace(0, rd, int(rd * SR), endpoint=False)
-        rf = np.linspace(180.0, 1600.0, len(tr))
+        rf = np.linspace(200.0, 1800.0, len(tr))
         rph = 2.0 * np.pi * np.cumsum(rf) / SR
-        riser = (np.sin(rph) * 0.35 + rng.normal(0, 0.25, len(tr))) * ((tr / rd) ** 2.2) * 0.28
+        riser = (np.sin(rph) * 0.38 + rng.normal(0, 0.22, len(tr))) * ((tr / rd) ** 2.3) * 0.30
         add_mono(buf_l, buf_r, start, riser, 1.0, 1.0)
-
-    # 4. Whooshes & impact hits on scene cuts
-    for c in CUTS:
-        wd = 0.35
-        tw = np.linspace(0, wd, int(wd * SR), endpoint=False)
-        whoosh = rng.normal(0, 1, len(tw)) * np.sin(np.pi * tw / wd) ** 1.5 * 0.22
-        add_mono(buf_l, buf_r, max(0.0, c - 0.22), whoosh, 0.85, 1.15)
-
-        hd = 0.25
-        th = np.linspace(0, hd, int(hd * SR), endpoint=False)
-        hit = np.sin(2.0 * np.pi * 65.0 * th) * np.exp(-th * 14.0) * 0.38
-        add_mono(buf_l, buf_r, max(0.0, c - 0.02), hit, 1.0, 1.0)
 
     write_wav_stereo(out_wav, buf_l, buf_r)
 
 
-def mix_audio(orig_wav, fx_wav, mixed_wav):
-    # Keep original vocals/track strong while blending our 808/phonk/FX bed cleanly, then loudnorm
+def mix_audio(orig_wav, sfx_wav, mixed_wav):
     cmd = [
         "ffmpeg", "-y",
         "-i", orig_wav,
-        "-i", fx_wav,
+        "-i", sfx_wav,
         "-filter_complex",
-        "[0:a]aresample=44100,volume=0.92[v];"
-        "[1:a]aresample=44100,volume=0.85[m];"
-        "[v][m]amix=inputs=2:duration=first:normalize=0,"
+        "[0:a]aresample=44100,volume=0.95[v];"
+        "[1:a]aresample=44100,volume=0.82[s];"
+        "[v][s]amix=inputs=2:duration=first:normalize=0,"
         "loudnorm=I=-14:TP=-1.5:LRA=7[out]",
         "-map", "[out]",
         "-c:a", "pcm_s16le",
@@ -165,47 +145,61 @@ def env_from_times(t, times, decay):
     val = 0.0
     for ts in times:
         dt = t - ts
-        if 0.0 <= dt < 1.2:
+        if 0.0 <= dt < 1.0:
             e = math.exp(-dt * decay)
             if e > val:
                 val = e
     return val
 
 
-def is_near(t, times, window=0.045):
+def is_near(t, times, window=0.022):
     return any(abs(t - ts) <= window for ts in times)
 
 
-def build_vignette(w, h):
-    y = np.linspace(-1.0, 1.0, h, dtype=np.float32)[:, None]
-    x = np.linspace(-1.0, 1.0, w, dtype=np.float32)[None, :]
-    r2 = x * x + y * y
-    vig = np.clip(1.0 - 0.36 * (r2 ** 1.15), 0.32, 1.0)
-    return vig[:, :, None]
+def get_segment(t):
+    for seg in SEGMENTS:
+        if seg[0] <= t < seg[1]:
+            return seg
+    return SEGMENTS[-1]
 
 
-def process_video(w, h, fps, dur, mixed_wav):
+def draw_centered_pill(draw, cx, cy, text, font, text_col, bg_col, border_col, pad_x=28, pad_y=14, radius=18):
+    bbox = draw.textbbox((0, 0), text, font=font)
+    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+    x0 = cx - tw // 2 - pad_x
+    y0 = cy - th // 2 - pad_y
+    x1 = cx + tw // 2 + pad_x
+    y1 = cy + th // 2 + pad_y
+    draw.rounded_rectangle([x0, y0, x1, y1], radius=radius, fill=bg_col, outline=border_col, width=3)
+    draw.text((cx - tw // 2, cy - th // 2 - bbox[1] // 2), text, font=font, fill=text_col, stroke_width=2, stroke_fill=(0, 0, 0))
+
+
+def process_video(w, h, fps, mixed_wav):
     frame_bytes = w * h * 3
-    vig = build_vignette(w, h)
     rng = np.random.default_rng(2026)
 
-    # 50 neon spark particles
-    num_p = 50
+    f_tag = load_font(30)
+    f_title = load_font(54)
+    f_vs = load_font(44)
+    f_sub = load_font(30)
+    f_score = load_font(40)
+    f_win = load_font(74)
+
+    # Precompute vignette + edge glow mask
+    yy = np.linspace(-1.0, 1.0, h, dtype=np.float32)[:, None]
+    xx = np.linspace(-1.0, 1.0, w, dtype=np.float32)[None, :]
+    r2 = xx * xx + yy * yy
+    vig = np.clip(1.0 - 0.30 * (r2 ** 1.15), 0.38, 1.0)[:, :, None]
+    edge_mask = np.clip((r2 - 0.55) / 0.85, 0.0, 1.0)[:, :, None]
+
+    # Particles
+    num_p = 40
     px = rng.uniform(0, w, num_p)
     py = rng.uniform(0, h, num_p)
-    pvx = rng.uniform(-1.5, 1.5, num_p)
-    pvy = rng.uniform(-6.5, -2.0, num_p)
-    prad = rng.integers(2, 6, num_p)
-    pcol = rng.choice(["#00f0ff", "#ffffff", "#38bdf8", "#fbbf24"], size=num_p)
+    pvy = rng.uniform(-6.0, -2.0, num_p)
+    prad = rng.integers(2, 5, num_p)
 
-    # Precompute scanline mask (every 4th row slightly darkened)
-    scan_mask = np.ones((h, 1, 1), dtype=np.float32)
-    scan_mask[::4, 0, 0] = 0.86
-
-    dec_cmd = [
-        "ffmpeg", "-i", SRC,
-        "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
-    ]
+    dec_cmd = ["ffmpeg", "-i", SRC, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     enc_cmd = [
         "ffmpeg", "-y",
         "-f", "rawvideo", "-pix_fmt", "rgb24",
@@ -222,7 +216,6 @@ def process_video(w, h, fps, dur, mixed_wav):
     dec = subprocess.Popen(dec_cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     enc = subprocess.Popen(enc_cmd, stdin=subprocess.PIPE)
 
-    prev_frame = None
     idx = 0
     while True:
         raw = dec.stdout.read(frame_bytes)
@@ -231,96 +224,77 @@ def process_video(w, h, fps, dur, mixed_wav):
         t = idx / fps
         arr = np.frombuffer(raw, dtype=np.uint8).reshape((h, w, 3)).astype(np.float32)
 
-        beat_e = env_from_times(t, BEATS, 9.5)
-        drop_e = env_from_times(t, DROPS, 5.2)
-        cut_e = env_from_times(t, CUTS, 14.0)
+        beat_e = env_from_times(t, BEATS, 9.0)
+        drop_e = env_from_times(t, DROPS, 5.5)
 
-        # 1. Ghost trail / motion echo on car section
-        if prev_frame is not None and t >= 15.3:
-            trail = 0.20 + 0.12 * drop_e
-            arr = arr * (1.0 - trail) + prev_frame * trail
-        prev_frame = arr.copy()
+        seg_start, seg_end, mode, top_tag, main_title, sub_title, score, accent = get_segment(t)
+        slam_e = math.exp(-(t - seg_start) * 9.0) if (t - seg_start) < 0.8 else 0.0
 
-        # 2. Beat-synced zoom punch + camera shake
-        zoom = 1.0 + 0.13 * drop_e + 0.05 * beat_e
+        # Beat zoom + camera shake
+        zoom = 1.0 + 0.11 * drop_e + 0.04 * beat_e
         if zoom > 1.005:
-            cw = int(w / zoom)
-            ch = int(h / zoom)
-            shake_amp = 18.0 * drop_e + 7.0 * cut_e
-            sx = int((w - cw) / 2 + math.sin(idx * 7.3) * shake_amp)
-            sy = int((h - ch) / 2 + math.cos(idx * 11.1) * shake_amp)
-            sx = max(0, min(w - cw, sx))
-            sy = max(0, min(h - ch, sy))
+            cw, ch = int(w / zoom), int(h / zoom)
+            amp = 14.0 * drop_e
+            sx = max(0, min(w - cw, int((w - cw) / 2 + math.sin(idx * 7.3) * amp)))
+            sy = max(0, min(h - ch, int((h - ch) / 2 + math.cos(idx * 11.1) * amp)))
             cropped = Image.fromarray(arr[sy : sy + ch, sx : sx + cw].astype(np.uint8))
             arr = np.asarray(cropped.resize((w, h), Image.Resampling.BILINEAR), dtype=np.float32)
 
-        # 3. RGB Chromatic aberration (glitch split)
-        shift = int(3 + 26 * drop_e + 16 * cut_e)
+        # RGB chromatic split on drops
+        shift = int(2 + 22 * drop_e)
         if shift > 0:
             arr[:, :, 0] = np.roll(arr[:, :, 0], shift, axis=1)
-            arr[:, :, 0] = np.roll(arr[:, :, 0], -shift // 3, axis=0)
             arr[:, :, 2] = np.roll(arr[:, :, 2], -shift, axis=1)
-            arr[:, :, 2] = np.roll(arr[:, :, 2], shift // 3, axis=0)
 
-        # 4. Horizontal slice glitch on scene cuts
-        if cut_e > 0.22:
-            bands = 8
-            for _ in range(bands):
-                y0 = int(rng.integers(0, h - 60))
-                bh = int(rng.integers(12, 55))
-                dx = int(rng.integers(-55, 56) * cut_e)
-                arr[y0 : y0 + bh] = np.roll(arr[y0 : y0 + bh], dx, axis=1)
+        # Accent edge glow (Orange for Claude Code, Cyan for Antigravity)
+        glow_str = 0.28 + 0.35 * drop_e
+        arr[:, :, 0] += edge_mask[:, :, 0] * accent[0] * glow_str
+        arr[:, :, 1] += edge_mask[:, :, 0] * accent[1] * glow_str
+        arr[:, :, 2] += edge_mask[:, :, 0] * accent[2] * glow_str
 
-        # 5. Color grade: punchy contrast + cyan/blue car pop + subtle bloom
-        arr = (arr - 128.0) * (1.12 + 0.14 * drop_e) + 128.0
-        if t >= 15.3:
-            # Boost blue/cyan highlights slightly
-            arr[:, :, 2] *= 1.06
-            arr[:, :, 1] *= 1.02
-
-        # 6. Strobe & impact flashes (more flash!)
-        strobe = 0.0
-        if (15.40 <= t <= 15.85) or (18.60 <= t <= 19.50) or (26.50 <= t <= 26.85) or (29.80 <= t <= 30.15):
-            if idx % 2 == 0:
-                strobe = 95.0
-        flash = 135.0 * cut_e + 105.0 * drop_e + 45.0 * beat_e + strobe
+        # Flash pulse on drops
+        flash = 85.0 * drop_e + 25.0 * beat_e
         if flash > 1.0:
-            # Slightly cool-white flash
-            arr[:, :, 0] += flash * 0.90
-            arr[:, :, 1] += flash * 0.96
-            arr[:, :, 2] += flash * 1.05
+            arr += flash
 
-        # 7. 1-frame negative / invert flash on hardest drops
-        if is_near(t, INVERT_TIMES, window=0.022):
+        # 1-frame invert on final score & winner reveal
+        if is_near(t, INVERT_TIMES):
             arr = 255.0 - arr
 
-        # 8. Scanlines + vignette
-        arr *= scan_mask
         arr *= vig
 
-        # 9. Diagonal light-sweep flare during car drops
-        if drop_e > 0.35 and t >= 15.3:
-            sweep_x = int(((t * 1.7) % 1.0) * (w + 400) - 200)
-            y_grid = np.arange(h, dtype=np.float32)[:, None]
-            x_grid = np.arange(w, dtype=np.float32)[None, :]
-            dist = np.abs((x_grid - sweep_x) - 0.35 * (y_grid - h * 0.5))
-            flare = np.exp(-(dist ** 2) / (2.0 * 55.0 ** 2)) * (95.0 * drop_e)
-            arr[:, :, 0] += flare * 0.6
-            arr[:, :, 1] += flare * 0.9
-            arr[:, :, 2] += flare * 1.2
+        frame_img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).convert("RGBA")
+        overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(overlay)
 
-        # 10. Draw neon spark particles
-        frame_img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
-        draw = ImageDraw.Draw(frame_img)
-        speed_mult = 1.0 + 3.2 * drop_e + 1.2 * beat_e
+        # Sparks
+        sp_mult = 1.0 + 2.8 * drop_e
         for p in range(num_p):
-            px[p] = (px[p] + pvx[p] * speed_mult) % w
-            py[p] = (py[p] + pvy[p] * speed_mult) % h
-            r = int(prad[p] * (1.0 + 0.6 * drop_e))
-            x0, y0 = int(px[p]), int(py[p])
-            draw.ellipse([x0 - r, y0 - r, x0 + r, y0 + r], fill=pcol[p])
+            py[p] = (py[p] + pvy[p] * sp_mult) % h
+            r = int(prad[p])
+            draw.ellipse([px[p] - r, py[p] - r, px[p] + r, py[p] + r], fill=(*accent, 190))
 
-        enc.stdin.write(frame_img.tobytes())
+        # Top HUD tag (safe zone y=270)
+        draw_centered_pill(draw, w // 2, 270, top_tag, f_tag, WHITE, (12, 16, 24, 210), (*accent, 235), pad_x=26, pad_y=12)
+
+        # Main VS / Round card (safe zone y=430..560)
+        slam_offset = int(-35 * slam_e)
+        if mode == "vs":
+            draw_centered_pill(draw, w // 2, 430 + slam_offset, main_title, f_vs, WHITE, (10, 12, 18, 225), (*accent, 245), pad_x=30, pad_y=18)
+            draw_centered_pill(draw, w // 2, 535 + slam_offset, sub_title, f_sub, accent, (10, 12, 18, 210), (255, 255, 255, 160), pad_x=24, pad_y=11)
+        elif mode == "winner":
+            draw_centered_pill(draw, w // 2, 440 + slam_offset, main_title, f_win, CYAN, (8, 16, 28, 235), (0, 229, 255, 255), pad_x=40, pad_y=22)
+            draw_centered_pill(draw, w // 2, 560 + slam_offset, sub_title, f_sub, WHITE, (8, 16, 28, 215), (255, 210, 63, 230), pad_x=26, pad_y=12)
+        else:
+            draw_centered_pill(draw, w // 2, 435 + slam_offset, main_title, f_title, accent, (10, 14, 20, 230), (*accent, 250), pad_x=36, pad_y=18)
+            draw_centered_pill(draw, w // 2, 540 + slam_offset, sub_title, f_sub, WHITE, (10, 14, 20, 210), (*accent, 180), pad_x=24, pad_y=11)
+
+        # Bottom Scoreboard (safe zone y=1520)
+        score_text = f"CLAUDE CODE   {score}   ANTIGRAVITY"
+        draw_centered_pill(draw, w // 2, 1520, score_text, f_score, WHITE, (10, 12, 18, 220), (*accent, 235), pad_x=30, pad_y=14)
+
+        out_img = Image.alpha_composite(frame_img, overlay).convert("RGB")
+        enc.stdin.write(out_img.tobytes())
         idx += 1
         if idx % 150 == 0:
             print(f"Processed {idx} frames ({t:.1f}s)...", flush=True)
@@ -338,18 +312,18 @@ def main():
     print(f"Source: {w}x{h} @ {fps:.2f}fps, {dur:.2f}s", flush=True)
 
     orig_wav = "orig_audio.wav"
-    fx_wav = "fx_music.wav"
+    sfx_wav = "sfx.wav"
     mixed_wav = "mixed_audio.wav"
 
     subprocess.check_call([
         "ffmpeg", "-y", "-i", SRC, "-vn",
         "-ac", "2", "-ar", str(SR), "-c:a", "pcm_s16le", orig_wav,
     ])
-    synth_fx_and_music(dur, fx_wav)
-    mix_audio(orig_wav, fx_wav, mixed_wav)
-    process_video(w, h, fps, dur, mixed_wav)
+    synth_sfx(dur, sfx_wav)
+    mix_audio(orig_wav, sfx_wav, mixed_wav)
+    process_video(w, h, fps, mixed_wav)
 
-    for tmp in (orig_wav, fx_wav, mixed_wav):
+    for tmp in (orig_wav, sfx_wav, mixed_wav):
         if os.path.exists(tmp):
             os.remove(tmp)
 
